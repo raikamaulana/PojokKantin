@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 
@@ -42,6 +43,23 @@ class AuthService {
     return await _client.auth.signInWithPassword(
       email: email.trim().toLowerCase(),
       password: password,
+    );
+  }
+
+  // Login atau register menggunakan akun Google.
+  static Future<bool> signInWithGoogle() async {
+    if (!kIsWeb) {
+      throw UnsupportedError(
+        'Google Sign-In Android belum dikonfigurasi.',
+      );
+    }
+
+    return await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: '${Uri.base.origin}/',
+      queryParams: {
+        'prompt': 'select_account',
+      },
     );
   }
 

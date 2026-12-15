@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
+import 'package:flutter/foundation.dart';
+import 'features/auth/splash_page.dart';
 import 'package:flutter/material.dart';
 
 import 'core/route_names.dart';
@@ -9,6 +11,11 @@ import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Simpan URL callback sebelum SDK memprosesnya.
+  if (kIsWeb) {
+    SplashPage.startupUri = Uri.base;
+  }
 
   await Supabase.initialize(
     url: SupabaseConfig.url,

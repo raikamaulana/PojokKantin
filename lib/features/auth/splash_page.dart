@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 
 class SplashPage extends StatefulWidget {
+  static Uri? startupUri;
+
   const SplashPage({super.key});
 
   @override
@@ -20,6 +22,43 @@ class _SplashPageState extends State<SplashPage> {
   String? _errorMessage;
 
   StreamSubscription<AuthState>? _authSubscription;
+
+  Map<String, String> _getCallbackParams() {
+    final uri = SplashPage.startupUri;
+
+    if (uri == null) return {};
+
+    final params = <String, String>{
+      ...uri.queryParameters,
+    };
+
+    // Sebagian callback menyimpan informasi
+    // pada fragment URL.
+    if (uri.fragment.contains('=')) {
+      try {
+        params.addAll(
+          Uri.splitQueryString(uri.fragment),
+        );
+      } catch (_) {
+        // Abaikan fragment yang bukan query string.
+      }
+    }
+    return params;
+  }
+
+  bool get _isAuthCallback {
+    final params = _getCallbackParams();
+    return params.containsKey('code') ||
+        params.containsKey('access_token') ||
+        params.containsKey('error') ||
+        params.containsKey('error_code');
+  }
+
+  bool get _hasCallbackError {
+    final params = _getCallbackParams();
+    return params.containsKey('error') ||
+        params.containsKey('error_code');
+  }
 
   @override
   void initState() {
@@ -69,6 +108,25 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
+  Future<void> _waitForCallbackSession() async {
+    if (!_isAuthCallback || _hasCallbackError) {
+      return;
+    }
+
+    final deadline = DateTime.now().add(
+      const Duration(seconds: 15),
+    );
+
+    while (mounted &&
+        !AuthService.isLoggedIn &&
+        _errorMessage == null &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(
+        const Duration(milliseconds: 250),
+      );
+    }
+  }
+
   Future<void> _checkSession() async {
     if (_isChecking || _hasNavigated || !mounted) {
       return;
@@ -87,8 +145,44 @@ class _SplashPageState extends State<SplashPage> {
 
       if (!mounted) return;
 
-      // Tampilkan kesalahan callback jika ada.
-      if (_errorMessage != null) return;
+      // Tangani callback yang membawa pesan kesalahan.
+      if (_hasCallbackError) {
+        SplashPage.startupUri = null;
+
+        setState(() {
+          _errorMessage =
+              'Tautan Authentication tidak valid, '
+              'kedaluwarsa, atau proses login dibatalkan. '
+              'Silakan masuk kembali.';
+        });
+
+        return;
+      }
+
+      // Tunggu SDK menyelesaikan callback Google.
+      await _waitForCallbackSession();
+
+      if (!mounted) return;
+
+      if (_errorMessage != null) {
+        SplashPage.startupUri = null;
+        return;
+      }
+
+      // Jangan menuju onboarding sebelum callback selesai.
+      if (_isAuthCallback && !AuthService.isLoggedIn) {
+        SplashPage.startupUri = null;
+
+        setState(() {
+          _errorMessage =
+              'Session Authentication belum berhasil '
+              'diterima. Silakan coba lagi.';
+        });
+
+        return;
+      }
+
+      SplashPage.startupUri = null;
 
       final hadSession = AuthService.isLoggedIn;
 

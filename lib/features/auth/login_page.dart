@@ -4,6 +4,7 @@ import '../../core/session_router.dart';
 import '../../core/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
+import '../../shared/google_sign_in_button.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,7 +19,10 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _obscurePassword = true;
+
+  bool get _isBusy => _isLoading || _isGoogleLoading;
 
   @override
   void dispose() {
@@ -34,7 +38,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
-    if (_isLoading) return;
+    if (_isBusy) return;
 
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -111,6 +115,59 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _loginWithGoogle() async {
+    if (_isBusy) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isGoogleLoading = true;
+    });
+
+    try {
+      final launched =
+          await AuthService.signInWithGoogle();
+
+      if (!mounted) return;
+
+      if (!launched) {
+        _showMessage(
+          'Halaman Google Sign-In gagal dibuka.',
+        );
+      }
+
+      // Tidak melakukan navigasi ke Home di sini.
+      // Session akan diproses melalui callback
+      // Supabase dan Splash Screen.
+    } on UnsupportedError {
+      if (!mounted) return;
+
+      _showMessage(
+        'Google Sign-In saat ini tersedia '
+        'untuk Flutter Web.',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Google Sign-In gagal. ${e.message}',
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Gagal menghubungkan ke Google. '
+        'Periksa koneksi internet.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -156,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                enabled: !_isLoading,
+                enabled: !_isBusy,
                 autocorrect: false,
                 decoration: InputDecoration(
                   labelText: 'Email',
@@ -172,7 +229,7 @@ class _LoginPageState extends State<LoginPage> {
               TextField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
-                enabled: !_isLoading,
+                enabled: !_isBusy,
                 autocorrect: false,
                 decoration: InputDecoration(
                   labelText: 'Password',
@@ -198,7 +255,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 30),
 
               FilledButton(
-                onPressed: _isLoading ? null : _login,
+                onPressed: _isBusy ? null : _login,
                 child: _isLoading
                     ? const SizedBox(
                         height: 20,
@@ -213,15 +270,35 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 12),
 
               OutlinedButton(
-                onPressed: _isLoading
-                    ? null
-                    : () {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.register,
-                        );
-                      },
+                onPressed: _isBusy
+                  ? null
+                  : () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.register,
+                      );
+                    },
                 child: const Text('Daftar Akun'),
+              ),
+
+              const SizedBox(height: 24),
+
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('atau'),
+                  ),
+                  Expanded(child: Divider()),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              GoogleSignInButton(
+                onPressed: _isBusy ? null : _loginWithGoogle,
+                isLoading: _isGoogleLoading,
               ),
             ],
           ),

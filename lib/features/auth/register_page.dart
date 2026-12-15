@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
+import '../../shared/google_sign_in_button.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -22,8 +23,10 @@ class _RegisterPageState extends State<RegisterPage> {
       TextEditingController();
 
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool get _isBusy => _isLoading || _isGoogleLoading;
 
   @override
   void dispose() {
@@ -70,7 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Proses pendaftaran.
   Future<void> _register() async {
-    if (_isLoading) return;
+    if (_isBusy) return;
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -204,12 +207,61 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  Future<void> _registerWithGoogle() async {
+    if (_isBusy) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isGoogleLoading = true;
+    });
+
+    try {
+      final launched =
+          await AuthService.signInWithGoogle();
+
+      if (!mounted) return;
+
+      if (!launched) {
+        _showMessage(
+          'Halaman Google Sign-In gagal dibuka.',
+        );
+      }
+    } on UnsupportedError {
+      if (!mounted) return;
+
+      _showMessage(
+        'Google Sign-In saat ini tersedia '
+        'untuk Flutter Web.',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Pendaftaran Google gagal. ${e.message}',
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Gagal menghubungkan ke Google. '
+        'Periksa koneksi internet.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return PopScope(
-      canPop: !_isLoading,
+      canPop: !_isBusy,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Register'),
@@ -277,7 +329,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   // Nama lengkap.
                   TextFormField(
                     controller: _namaController,
-                    enabled: !_isLoading,
+                    enabled: !_isBusy,
                     textCapitalization:
                         TextCapitalization.words,
                     decoration: InputDecoration(
@@ -305,7 +357,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   // Email.
                   TextFormField(
                     controller: _emailController,
-                    enabled: !_isLoading,
+                    enabled: !_isBusy,
                     keyboardType:
                         TextInputType.emailAddress,
                     autocorrect: false,
@@ -327,7 +379,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   // Password.
                   TextFormField(
                     controller: _passwordController,
-                    enabled: !_isLoading,
+                    enabled: !_isBusy,
                     obscureText: _obscurePassword,
                     autocorrect: false,
                     enableSuggestions: false,
@@ -374,7 +426,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   // Konfirmasi password.
                   TextFormField(
                     controller: _confirmPasswordController,
-                    enabled: !_isLoading,
+                    enabled: !_isBusy,
                     obscureText: _obscureConfirmPassword,
                     autocorrect: false,
                     enableSuggestions: false,
@@ -419,7 +471,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   const SizedBox(height: 24),
 
                   FilledButton(
-                    onPressed: _isLoading
+                    onPressed: _isBusy
                         ? null
                         : _register,
                     child: _isLoading
@@ -447,7 +499,26 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
 
+                  const SizedBox(height: 24),
+
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('atau'),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+
                   const SizedBox(height: 16),
+
+                  GoogleSignInButton(
+                    label: 'Daftar dengan Google',
+                    onPressed: _isBusy ? null : _registerWithGoogle,
+                    isLoading: _isGoogleLoading,
+                  ),
                 ],
               ),
             ),
