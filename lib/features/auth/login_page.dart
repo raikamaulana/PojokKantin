@@ -1,9 +1,147 @@
-import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/services/auth_service.dart';
+import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() =>
+      _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _login() async {
+    if (_isLoading) return;
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    // Validasi input.
+    if (email.isEmpty || password.isEmpty) {
+      _showMessage('Email dan password wajib diisi.');
+      return;
+    }
+
+    final emailPattern = RegExp(
+      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+    );
+
+    if (!emailPattern.hasMatch(email)) {
+      _showMessage('Format email tidak valid.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Login ke Supabase Authentication.
+      await AuthService.signIn(
+        email: email,
+        password: password,
+      );
+
+      // Ambil profil pengguna.
+      final profile =
+          await AuthService.getCurrentProfile();
+
+      final role = profile['role'] as String;
+      final profileCompleted =
+          profile['profile_completed'] == true;
+
+      if (!mounted) return;
+
+      // Routing berdasarkan role pengguna.
+      String destination;
+
+      if (role == 'admin') {
+        destination = AppRoutes.adminPengajuan;
+      } else if (!profileCompleted) {
+        // Halaman data diri belum diintegrasikan.
+        await AuthService.signOut();
+
+        if (!mounted) return;
+
+        _showMessage(
+          'Profil belum lengkap. '
+          'Fitur pengisian data diri belum tersedia.',
+        );
+        return;
+      } else if (role == 'penjual') {
+        destination = AppRoutes.kantinDashboard;
+      } else if (role == 'user') {
+        destination = AppRoutes.home;
+      } else {
+        await AuthService.signOut();
+
+        if (!mounted) return;
+
+        _showMessage('Role pengguna tidak valid.');
+        return;
+      }
+
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        destination,
+        (route) => false,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      switch (e.code) {
+        case 'invalid_credentials':
+          _showMessage('Email atau password salah.');
+          break;
+
+        case 'email_not_confirmed':
+          _showMessage(
+            'Silakan verifikasi email terlebih dahulu.',
+          );
+          break;
+
+        default:
+          _showMessage('Login gagal. ${e.message}');
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Gagal memuat akun. Periksa koneksi '
+        'internet dan coba kembali.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +186,10 @@ class LoginPage extends StatelessWidget {
               const SizedBox(height: 40),
 
               TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                enabled: !_isLoading,
+                autocorrect: false,
                 decoration: InputDecoration(
                   labelText: 'Email',
                   prefixIcon: const Icon(Icons.email_outlined),
@@ -60,10 +202,25 @@ class LoginPage extends StatelessWidget {
               const SizedBox(height: 20),
 
               TextField(
-                obscureText: true,
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                enabled: !_isLoading,
+                autocorrect: false,
                 decoration: InputDecoration(
                   labelText: 'Password',
                   prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -73,18 +230,29 @@ class LoginPage extends StatelessWidget {
               const SizedBox(height: 30),
 
               FilledButton(
-                onPressed: () {
-                  Navigator.pushReplacementNamed(context, AppRoutes.home);
-                },
-                child: const Text('Masuk'),
+                onPressed: _isLoading ? null : _login,
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('Masuk'),
               ),
 
               const SizedBox(height: 12),
 
               OutlinedButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, AppRoutes.register);
-                },
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        Navigator.pushNamed(
+                          context,
+                          AppRoutes.register,
+                        );
+                      },
                 child: const Text('Daftar Akun'),
               ),
             ],
