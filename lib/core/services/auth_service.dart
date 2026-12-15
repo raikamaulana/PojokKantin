@@ -15,6 +15,25 @@ class AuthService {
   // Memeriksa apakah pengguna memiliki session.
   static bool get isLoggedIn => currentSession != null;
 
+  // Memulihkan session saat aplikasi dibuka kembali.
+  static Future<bool> restoreSession() async {
+    final session = currentSession;
+    if (session == null) { 
+      return false; 
+    }
+
+    // Perbarui session jika access token kedaluwarsa.
+    if (session.isExpired) {
+      final response = await _client.auth.refreshSession();
+      return response.session != null;
+    }
+    return true;
+  }
+
+  // Mendengarkan perubahan Authentication.
+  static Stream<AuthState> get authStateChanges =>
+      _client.auth.onAuthStateChange;
+
   // Login menggunakan email dan password.
   static Future<AuthResponse> signIn({
     required String email,

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/session_router.dart';
 import '../../core/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
@@ -67,34 +68,10 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       // Ambil profil pengguna.
-      final profile =
-          await AuthService.getCurrentProfile();
-
-      final role = profile['role'] as String;
-      final profileCompleted =
-          profile['profile_completed'] == true;
+      final profile = await AuthService.getCurrentProfile();
 
       if (!mounted) return;
-
-      // Routing berdasarkan role pengguna.
-      String destination;
-
-      if (role == 'admin') {
-        destination = AppRoutes.adminPengajuan;
-      } else if (!profileCompleted) {
-        destination = AppRoutes.registerDataDiri;
-      } else if (role == 'penjual') {
-        destination = AppRoutes.kantinDashboard;
-      } else if (role == 'user') {
-        destination = AppRoutes.home;
-      } else {
-        await AuthService.signOut();
-
-        if (!mounted) return;
-
-        _showMessage('Role pengguna tidak valid.');
-        return;
-      }
+      final destination = SessionRouter.resolve(profile);
 
       Navigator.pushNamedAndRemoveUntil(
         context,

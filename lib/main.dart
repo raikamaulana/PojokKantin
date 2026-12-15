@@ -31,6 +31,17 @@ class PojokKantinApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       // Halaman pertama saat aplikasi dibuka
       initialRoute: AppRoutes.splash,
+      // Pastikan startup hanya membuat satu initial route.
+      onGenerateInitialRoutes: (_) {
+        return [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(
+              name: AppRoutes.splash,
+            ),
+            builder: AppRouter.routes[AppRoutes.splash]!,
+          ),
+        ];
+      },
       // Gabungan 26 route dari seluruh anggota
       routes: AppRouter.routes,
     );

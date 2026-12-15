@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/session_router.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
@@ -89,7 +90,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
       final role = profile['role'] as String;
 
       if (role == 'admin' || profile['profile_completed'] == true) {
-        _navigateByRole(role);
+        _navigateByProfile(profile);
         return;
       }
 
@@ -146,28 +147,14 @@ class _DataDiriPageState extends State<DataDiriPage> {
     }
   }
 
-  void _navigateByRole(String role) {
-    String destination;
+  void _navigateByProfile(Map<String, dynamic> profile) {
+    final destination = SessionRouter.resolve(profile);
 
-    switch (role) {
-      case 'admin':
-        destination = AppRoutes.adminPengajuan;
-        break;
-
-      case 'penjual':
-        destination = AppRoutes.kantinDashboard;
-        break;
-
-      case 'user':
-        destination = AppRoutes.home;
-        break;
-
-      default:
-        _showMessage('Role pengguna tidak valid.');
-        return;
-    }
-
-    Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      destination,
+      (route) => false,
+    );
   }
 
   // Menyimpan data diri ke Supabase.
@@ -216,7 +203,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
 
       _showMessage('Data diri berhasil disimpan.');
 
-      _navigateByRole(profile['role'] as String);
+      _navigateByProfile(profile);
     } on PostgrestException catch (e) {
       if (!mounted) return;
 
