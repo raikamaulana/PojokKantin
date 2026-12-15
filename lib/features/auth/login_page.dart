@@ -82,16 +82,7 @@ class _LoginPageState extends State<LoginPage> {
       if (role == 'admin') {
         destination = AppRoutes.adminPengajuan;
       } else if (!profileCompleted) {
-        // Halaman data diri belum diintegrasikan.
-        await AuthService.signOut();
-
-        if (!mounted) return;
-
-        _showMessage(
-          'Profil belum lengkap. '
-          'Fitur pengisian data diri belum tersedia.',
-        );
-        return;
+        destination = AppRoutes.registerDataDiri;
       } else if (role == 'penjual') {
         destination = AppRoutes.kantinDashboard;
       } else if (role == 'user') {
