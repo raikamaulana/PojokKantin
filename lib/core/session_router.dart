@@ -23,11 +23,7 @@ class SessionRouter {
       return AppRoutes.registerDataDiri;
     }
 
-    // Tentukan halaman berdasarkan role.
-    if (role == 'penjual') {
-      return AppRoutes.kantinDashboard;
-    }
-
+    // User dan penjual masuk ke Beranda Utama.
     return AppRoutes.home;
   }
 }

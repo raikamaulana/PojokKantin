@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../core/route_guard.dart';
 import '../core/models.dart';
 import '../core/route_names.dart';
 import '../core/theme.dart';
@@ -81,6 +82,23 @@ class _AppDrawerState extends State<AppDrawer> {
     navigator.pushNamed(routeName);
   }
 
+  // Berpindah mode tanpa logout akun.
+  void _switchMode(
+    BuildContext context,
+    String destination,
+  ) {
+    final navigator = Navigator.of(context);
+
+    // Tutup Drawer.
+    navigator.pop();
+
+    // Bersihkan riwayat halaman mode sebelumnya.
+    navigator.pushNamedAndRemoveUntil(
+      destination,
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final role = _profile?['role'] as String?;
@@ -88,6 +106,20 @@ class _AppDrawerState extends State<AppDrawer> {
     final isBuyer = role == 'user';
     final isSeller = role == 'penjual';
     final isAdmin = role == 'admin';
+
+    // Ambil nama route halaman yang sedang dibuka.
+    final currentRoute =
+        ModalRoute.of(context)?.settings.name;
+
+    // Penjual sedang berada di panel kantin.
+    final isSellerMode = isSeller &&
+        RouteGuard.sellerRoutes.contains(currentRoute);
+
+    // User selalu menggunakan mode pembeli.
+    // Penjual dapat menggunakan mode pembeli
+    // selama tidak berada di panel kantin.
+    final isBuyerMode =
+        isBuyer || (isSeller && !isSellerMode);
 
     return Drawer(
       backgroundColor: Colors.white,
@@ -127,9 +159,9 @@ class _AppDrawerState extends State<AppDrawer> {
                             AppRoutes.profil,
                           ),
                         ),
-
-                      // Menu pembeli.
-                      if (isBuyer) ...[
+                      
+                      // Mode pembeli.
+                      if (isBuyerMode) ...[
                         _sectionLabel('BERANDA'),
 
                         _menuTile(
@@ -141,35 +173,105 @@ class _AppDrawerState extends State<AppDrawer> {
                           ),
                         ),
 
-                        _sectionLabel('LAYANAN KANTIN'),
-
                         _menuTile(
-                          icon: Icons.storefront_outlined,
-                          title: 'Daftar Jadi Penjual',
-                          subtitle:
-                              'Mulai berjualan di Pojok Kantin',
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Pesanan Saya',
                           onTap: () => _navigate(
                             context,
-                            AppRoutes.kantinDaftar,
+                            AppRoutes.pesanan,
                           ),
                         ),
+
+                        _menuTile(
+                          icon: Icons.shopping_cart_outlined,
+                          title: 'Keranjang',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.keranjang,
+                          ),
+                        ),
+
+                        _sectionLabel('LAYANAN KANTIN'),
+
+                        // Hanya user yang dapat mengajukan kantin.
+                        if (isBuyer)
+                          _menuTile(
+                            icon: Icons.storefront_outlined,
+                            title: 'Daftar Jadi Penjual',
+                            subtitle:
+                                'Mulai berjualan di Pojok Kantin',
+                            onTap: () => _navigate(
+                              context,
+                              AppRoutes.kantinDaftar,
+                            ),
+                          ),
+
+                        // Penjual dapat masuk ke panel kantin.
+                        if (isSeller)
+                          _menuTile(
+                            icon: Icons.dashboard_outlined,
+                            title: 'Masuk Panel Penjual',
+                            subtitle: 'Kelola kantin dan pesanan',
+                            onTap: () => _switchMode(
+                              context,
+                              AppRoutes.kantinDashboard,
+                            ),
+                          ),
                       ],
 
-                      // Menu penjual.
-                      if (isSeller) ...[
+                      // Mode penjual.
+                      if (isSellerMode) ...[
                         _sectionLabel('PANEL PENJUAL'),
 
                         _menuTile(
                           icon: Icons.dashboard_outlined,
                           title: 'Dashboard Kantin',
-                          subtitle:
-                              'Kelola kantin dan pesanan',
                           onTap: () => _navigate(
                             context,
                             AppRoutes.kantinDashboard,
                           ),
                         ),
+
+                        _menuTile(
+                          icon: Icons.restaurant_menu_outlined,
+                          title: 'Kelola Menu',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.kantinMenu,
+                          ),
+                        ),
+
+                        _menuTile(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Pesanan Masuk',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.kantinPesanan,
+                          ),
+                        ),
+
+                        _menuTile(
+                          icon: Icons.storefront_outlined,
+                          title: 'Profil Kantin',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.kantinProfil,
+                          ),
+                        ),
+
+                        const Divider(),
+
+                        _menuTile(
+                          icon: Icons.arrow_back_rounded,
+                          title: 'Kembali ke Beranda',
+                          subtitle: 'Beralih ke mode pembeli',
+                          onTap: () => _switchMode(
+                            context,
+                            AppRoutes.home,
+                          ),
+                        ),
                       ],
+
 
                       // Menu admin.
                       if (isAdmin) ...[
@@ -243,6 +345,11 @@ class _AppDrawerState extends State<AppDrawer> {
         _profile?['identitas'] as String?;
 
     final role = _profile?['role'] as String?;
+    final currentRoute =
+        ModalRoute.of(context)?.settings.name;
+
+    final isSellerMode = role == 'penjual' &&
+        RouteGuard.sellerRoutes.contains(currentRoute);
 
     return Container(
       width: double.infinity,
@@ -355,6 +462,13 @@ class _AppDrawerState extends State<AppDrawer> {
 
                           if (role == 'penjual')
                             _profileBadge('Penjual'),
+
+                          if (role == 'penjual')
+                            _profileBadge(
+                              isSellerMode
+                                  ? 'Mode Penjual'
+                                  : 'Mode Pembeli',
+                            ),
 
                           if (role == 'admin')
                             _profileBadge('Admin'),

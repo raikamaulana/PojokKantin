@@ -11,7 +11,8 @@ class RouteGuard {
     AppRoutes.register,
   };
 
-  // Halaman khusus pembeli.
+  // Halaman pembeli yang dapat diakses
+  // oleh user maupun penjual.
   static const Set<String> buyerRoutes = {
     AppRoutes.home,
     AppRoutes.kantinMenuList,
@@ -20,6 +21,10 @@ class RouteGuard {
     AppRoutes.checkout,
     AppRoutes.pesanan,
     AppRoutes.pesananDetail,
+  };
+
+  // Halaman pengajuan kantin khusus role user.
+  static const Set<String> registrationRoutes = {
     AppRoutes.kantinDaftar,
     AppRoutes.kantinMenunggu,
   };
@@ -83,10 +88,12 @@ class RouteGuard {
 
     switch (role) {
       case 'user':
-        return buyerRoutes.contains(routeName);
+        return buyerRoutes.contains(routeName) ||
+            registrationRoutes.contains(routeName);
 
       case 'penjual':
-        return sellerRoutes.contains(routeName);
+        return buyerRoutes.contains(routeName) ||
+            sellerRoutes.contains(routeName);
 
       case 'admin':
         return adminRoutes.contains(routeName);
