@@ -26,6 +26,21 @@ class AuthService {
     );
   }
 
+  // Mendaftarkan akun menggunakan email dan password.
+  static Future<AuthResponse> signUp({
+    required String nama,
+    required String email,
+    required String password,
+  }) async {
+    return await _client.auth.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      data: {
+        'nama': nama.trim(),
+      },
+    );
+  }
+
   // Mengambil profil pengguna dari database.
   static Future<Map<String, dynamic>>
       getCurrentProfile() async {
