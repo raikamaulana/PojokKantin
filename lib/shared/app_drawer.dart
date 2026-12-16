@@ -345,11 +345,6 @@ class _AppDrawerState extends State<AppDrawer> {
         _profile?['identitas'] as String?;
 
     final role = _profile?['role'] as String?;
-    final currentRoute =
-        ModalRoute.of(context)?.settings.name;
-
-    final isSellerMode = role == 'penjual' &&
-        RouteGuard.sellerRoutes.contains(currentRoute);
 
     return Container(
       width: double.infinity,
@@ -462,13 +457,6 @@ class _AppDrawerState extends State<AppDrawer> {
 
                           if (role == 'penjual')
                             _profileBadge('Penjual'),
-
-                          if (role == 'penjual')
-                            _profileBadge(
-                              isSellerMode
-                                  ? 'Mode Penjual'
-                                  : 'Mode Pembeli',
-                            ),
 
                           if (role == 'admin')
                             _profileBadge('Admin'),
