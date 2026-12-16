@@ -39,6 +39,14 @@ class AppTheme {
         foregroundColor: Colors.white,
         centerTitle: true,
         elevation: 0,
+        toolbarHeight: 68,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(22),
+            bottomRight: Radius.circular(22),
+          ),
+        ),
         titleTextStyle: TextStyle(
           fontFamily: 'Roboto',
           fontSize: 20,

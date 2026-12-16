@@ -5,6 +5,7 @@ import '../../core/session_router.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
+import '../../core/validators/profile_validator.dart';
 import '../../shared/app_text_field.dart';
 
 class DataDiriPage extends StatefulWidget {
@@ -328,14 +329,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                           controller: _namaController,
                           enabled: !_isBusy,
                           prefixIcon: const Icon(Icons.person_outline),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Nama lengkap '
-                                  'wajib diisi.';
-                            }
-
-                            return null;
-                          },
+                          validator: ProfileValidator.validateNama,
                         ),
 
                         const SizedBox(height: 16),
@@ -432,24 +426,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                           controller: _usernameController,
                           enabled: !_isBusy,
                           prefixIcon: const Icon(Icons.alternate_email),
-                          validator: (value) {
-                            final username = value?.trim().toLowerCase() ?? '';
-
-                            if (username.isEmpty) {
-                              return 'Username '
-                                  'wajib diisi.';
-                            }
-
-                            if (!RegExp(
-                              r'^[a-z0-9_]{3,30}$',
-                            ).hasMatch(username)) {
-                              return 'Gunakan 3–30 '
-                                  'huruf, angka, '
-                                  'atau underscore.';
-                            }
-
-                            return null;
-                          },
+                          validator: ProfileValidator.validateUsername,
                         ),
 
                         const SizedBox(height: 16),
@@ -462,21 +439,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
                           keyboardType: TextInputType.phone,
                           enabled: !_isBusy,
                           prefixIcon: const Icon(Icons.phone_outlined),
-                          validator: (value) {
-                            final phone = value?.trim() ?? '';
-
-                            if (phone.isEmpty) {
-                              return 'Nomor HP '
-                                  'wajib diisi.';
-                            }
-
-                            if (!RegExp(r'^\+?[0-9]{10,15}$').hasMatch(phone)) {
-                              return 'Nomor HP harus '
-                                  'berisi 10–15 digit.';
-                            }
-
-                            return null;
-                          },
+                          validator: ProfileValidator.validateNomorHp,
                         ),
 
                         const SizedBox(height: 32),
