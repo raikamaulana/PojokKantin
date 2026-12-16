@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
+import 'core/auth_session_listener.dart';
 import 'package:flutter/foundation.dart';
 import 'features/auth/splash_page.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   );
 
   debugPrint('Supabase berhasil diinisialisasi.');
+  AuthSessionListener.start();
   runApp(const PojokKantinApp());
 }
 
@@ -32,6 +34,7 @@ class PojokKantinApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: AuthSessionListener.navigatorKey,
       title: 'Pojok Kantin',
       debugShowCheckedModeBanner: false,
       // Tema global Pojok Kantin

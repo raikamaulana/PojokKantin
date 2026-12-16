@@ -1,10 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../core/auth_session_listener.dart';
 import '../../core/session_router.dart';
 import '../../core/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 import '../../shared/google_sign_in_button.dart';
+
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -39,6 +42,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _login() async {
     if (_isBusy) return;
+    AuthSessionListener.cancelGoogleSignIn();
 
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -124,35 +128,45 @@ class _LoginPageState extends State<LoginPage> {
       _isGoogleLoading = true;
     });
 
+    // Pada Web, callback diproses saat
+    // aplikasi dimuat kembali.
+    if (!kIsWeb) {
+      AuthSessionListener.beginGoogleSignIn();
+    }
+
     try {
       final launched =
           await AuthService.signInWithGoogle();
 
-      if (!mounted) return;
-
       if (!launched) {
+        AuthSessionListener.cancelGoogleSignIn();
+
+        if (!mounted) return;
+
         _showMessage(
           'Halaman Google Sign-In gagal dibuka.',
         );
       }
-
-      // Tidak melakukan navigasi ke Home di sini.
-      // Session akan diproses melalui callback
-      // Supabase dan Splash Screen.
     } on UnsupportedError {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(
-        'Google Sign-In saat ini tersedia '
-        'untuk Flutter Web.',
+        'Google Sign-In belum tersedia '
+        'pada platform ini.',
       );
     } on AuthException catch (e) {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(
         'Google Sign-In gagal. ${e.message}',
       );
     } catch (_) {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(

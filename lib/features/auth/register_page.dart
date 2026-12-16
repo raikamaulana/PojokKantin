@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../core/auth_session_listener.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../shared/google_sign_in_button.dart';
@@ -74,6 +76,7 @@ class _RegisterPageState extends State<RegisterPage> {
   // Proses pendaftaran.
   Future<void> _register() async {
     if (_isBusy) return;
+    AuthSessionListener.cancelGoogleSignIn();
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -216,31 +219,45 @@ class _RegisterPageState extends State<RegisterPage> {
       _isGoogleLoading = true;
     });
 
+    // Pada Web, callback diproses saat
+    // aplikasi dimuat kembali.
+    if (!kIsWeb) {
+      AuthSessionListener.beginGoogleSignIn();
+    }
+
     try {
       final launched =
           await AuthService.signInWithGoogle();
 
-      if (!mounted) return;
-
       if (!launched) {
+        AuthSessionListener.cancelGoogleSignIn();
+
+        if (!mounted) return;
+
         _showMessage(
           'Halaman Google Sign-In gagal dibuka.',
         );
       }
     } on UnsupportedError {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(
-        'Google Sign-In saat ini tersedia '
-        'untuk Flutter Web.',
+        'Google Sign-In belum tersedia '
+        'pada platform ini.',
       );
     } on AuthException catch (e) {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(
-        'Pendaftaran Google gagal. ${e.message}',
+        'Google Sign-In gagal. ${e.message}',
       );
     } catch (_) {
+      AuthSessionListener.cancelGoogleSignIn();
+
       if (!mounted) return;
 
       _showMessage(

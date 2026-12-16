@@ -175,8 +175,9 @@ class _SplashPageState extends State<SplashPage> {
 
         setState(() {
           _errorMessage =
-              'Session Authentication belum berhasil '
-              'diterima. Silakan coba lagi.';
+              'Session otomatis belum tersedia. '
+              'Jika email sudah terverifikasi, '
+              'silakan masuk menggunakan akunmu.';
         });
 
         return;
@@ -242,7 +243,9 @@ class _SplashPageState extends State<SplashPage> {
 
   Future<void> _backToLogin() async {
     try {
-      await AuthService.signOut();
+      if (AuthService.isLoggedIn) {
+        await AuthService.signOut();
+      }
 
       if (!mounted) return;
 

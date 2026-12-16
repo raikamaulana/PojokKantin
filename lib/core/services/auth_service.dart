@@ -48,15 +48,25 @@ class AuthService {
 
   // Login atau register menggunakan akun Google.
   static Future<bool> signInWithGoogle() async {
-    if (!kIsWeb) {
+    final isAndroid =
+        defaultTargetPlatform == TargetPlatform.android;
+
+    if (!kIsWeb && !isAndroid) {
       throw UnsupportedError(
-        'Google Sign-In Android belum dikonfigurasi.',
+        'Platform ini belum mendukung Google Sign-In.',
       );
     }
 
+    final redirectUrl = kIsWeb
+        ? '${Uri.base.origin}/'
+        : 'com.example.pojokkantin://login-callback/';
+
     return await _client.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: '${Uri.base.origin}/',
+      redirectTo: redirectUrl,
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
       queryParams: {
         'prompt': 'select_account',
       },
