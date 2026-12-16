@@ -1,8 +1,16 @@
+import '../models/user_profile.dart';
 import 'auth_service.dart';
 import 'supabase_service.dart';
 
 class ProfileService {
   ProfileService._();
+
+  // Mengambil profil pengguna yang sedang login.
+  static Future<UserProfile> getMyProfile() async {
+    final data = await AuthService.getCurrentProfile();
+
+    return UserProfile.fromJson(data);
+  }
 
   // Menyimpan data diri pengguna.
   static Future<Map<String, dynamic>> completeProfile({
