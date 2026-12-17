@@ -11,6 +11,15 @@ import '../../core/services/image_service.dart';
 import '../../shared/image_picker_sheet.dart';
 import '../../shared/app_text_field.dart';
 import '../../shared/app_header.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/theme.dart';
+import '../../shared/app_background.dart';
+import '../../shared/app_decorated_card.dart';
+import '../../shared/app_section_header.dart';
+import '../../shared/app_loading.dart';
+import '../../shared/app_error_state.dart';
 
 class EditProfilPage extends StatefulWidget {
   const EditProfilPage({super.key});
@@ -420,46 +429,66 @@ class _EditProfilPageState
           automaticallyImplyLeading: !_isSaving && !_isProcessingImage,
         ),
 
-        body: SafeArea(
-          child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(),
-                )
-              : _errorMessage != null
-                  ? _buildError()
-                  : _profile == null
-                      ? const Center(
-                          child: Text(
-                            'Profil tidak tersedia.',
-                          ),
-                        )
-                      : _buildForm(),
+        body: AppBackground(
+          variant: AppBackgroundVariant.abstractOverlay,
+          overlayColor: AppTheme.primary,
+          overlayOpacity: 0.12,
+
+          child: SafeArea(
+            child: _isLoading
+                ? const AppLoading(
+                    message: 'Menyiapkan profilmu...',
+                  )
+                : _errorMessage != null
+                    ? _buildError()
+                    : _profile == null
+                        ? AppErrorState(
+                            title: 'Profil Tidak Tersedia',
+                            message:
+                                'Informasi profil belum tersedia.',
+                            onRetry: _loadProfile,
+                          )
+                        : _buildForm(),
+          ),
         ),
       ),
     );
   }
 
-  // Form pengeditan profil.
-  Widget _buildForm() {
-    final theme = Theme.of(context);
+  // Card pengelolaan foto profil.
+  Widget _buildPhotoCard() {
+    return AppDecoratedCard(
+      variant: AppCardVariant.blush,
+      radius: AppSpacing.heroRadius,
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
-          children: [
-            // Foto profil dan preview gambar.
-            Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  CircleAvatar(
+      showAbstract: true,
+      overlayColor: AppTheme.primary,
+      overlayOpacity: 0.12,
+
+      child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.stretch,
+
+        children: [
+          Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white,
+                      width: 3,
+                    ),
+                  ),
+
+                  child: CircleAvatar(
                     radius: 50,
-                    backgroundColor:
-                        theme.colorScheme.primaryContainer,
+                    backgroundColor: Colors.white,
 
                     backgroundImage: _selectedImage == null
                         ? null
@@ -468,295 +497,515 @@ class _EditProfilPageState
                           ),
 
                     child: _selectedImage == null
-                        ? Icon(
+                        ? const Icon(
                             Icons.person_rounded,
                             size: 55,
-                            color: theme.colorScheme.primary,
+                            color: AppTheme.primary,
                           )
                         : null,
                   ),
+                ),
 
-                  Positioned(
-                    right: -4,
-                    bottom: -4,
+                Positioned(
+                  right: -3,
+                  bottom: -3,
 
-                    child: IconButton.filled(
-                      tooltip: 'Ganti foto profil',
+                  child: IconButton.filled(
+                    tooltip: 'Ganti foto profil',
 
-                      onPressed: _isBusy
-                          ? null
-                          : _pickProfileImage,
+                    onPressed: _isBusy
+                        ? null
+                        : _pickProfileImage,
 
-                      icon: const Icon(
-                        Icons.camera_alt_outlined,
-                        size: 20,
-                      ),
+                    icon: const Icon(
+                      Icons.camera_alt_outlined,
+                      size: 20,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          Text(
+            'Foto Profil',
+            textAlign: TextAlign.center,
+            style: AppTypography.sectionTitle,
+          ),
+
+          const SizedBox(height: 4),
+
+          Text(
+            'Tambahkan foto agar akunmu lebih personal.',
+            textAlign: TextAlign.center,
+
+            style: AppTypography.description.copyWith(
+              color: AppTheme.textSecondary,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          if (_isProcessingImage)
+            const AppLoading(
+              message: 'Memproses foto...',
+            )
+          else ...[
+            FilledButton.icon(
+              onPressed: _isBusy
+                  ? null
+                  : _pickProfileImage,
+
+              icon: const Icon(
+                Icons.photo_camera_outlined,
+              ),
+
+              label: Text(
+                _selectedImage == null
+                    ? 'Tambah Foto'
+                    : 'Ganti Foto',
               ),
             ),
 
-            const SizedBox(height: 16),
+            if (_selectedImage != null) ...[
+              const SizedBox(height: 12),
 
-            if (_isProcessingImage) ...[
-              const Center(
-                child: CircularProgressIndicator(),
+              Text(
+                '${_selectedImage!.width} × '
+                '${_selectedImage!.height} px'
+                ' • JPEG • '
+                '${_selectedImage!.sizeKb.toStringAsFixed(1)} KB',
+
+                textAlign: TextAlign.center,
+                style: AppTypography.caption,
               ),
 
               const SizedBox(height: 12),
 
-              const Text(
-                'Memproses foto...',
-                textAlign: TextAlign.center,
-              ),
-            ] else ...[
-              TextButton(
+              OutlinedButton.icon(
                 onPressed: _isBusy
                     ? null
-                    : _pickProfileImage,
+                    : _mirrorProfileImage,
 
-                child: Text(
-                  _selectedImage == null
-                      ? 'Tambah Foto Profil'
-                      : 'Ganti Foto Profil',
+                icon: const Icon(
+                  Icons.flip_rounded,
+                ),
+
+                label: Text(
+                  _isMirrored
+                      ? 'Kembalikan Foto'
+                      : 'Mirror Foto',
+                ),
+
+                style: OutlinedButton.styleFrom(
+                  backgroundColor:
+                      Colors.white.withValues(
+                    alpha: 0.65,
+                  ),
                 ),
               ),
 
-              if (_selectedImage != null) ...[
+              TextButton.icon(
+                onPressed: _isBusy
+                    ? null
+                    : _clearSelectedImage,
+
+                icon: const Icon(
+                  Icons.delete_outline,
+                ),
+
+                label: const Text('Batalkan Foto'),
+
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.error,
+                ),
+              ),
+
+              Text(
+                'Foto masih berupa preview '
+                'dan belum diunggah.',
+
+                textAlign: TextAlign.center,
+
+                style: AppTypography.description.copyWith(
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+  
+  // Form pengeditan profil.
+  Widget _buildForm() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(
+        AppSpacing.pagePadding,
+      ),
+
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: 600,
+          ),
+
+          child: Form(
+            key: _formKey,
+
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.stretch,
+
+              children: [
+                // Sapaan dekoratif menggunakan Kalam.
                 Text(
-                  '${_selectedImage!.width} × '
-                  '${_selectedImage!.height} px'
-                  ' • JPEG',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                  'Tampilkan versi terbaikmu!',
+
+                  style: AppTypography.handwritten.copyWith(
+                    color: AppTheme.primary,
+                    fontSize: 24,
+                  ),
                 ),
 
                 const SizedBox(height: 4),
 
                 Text(
-                  'Ukuran: '
-                  '${_selectedImage!.sizeKb.toStringAsFixed(1)} KB',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                  'Kelola foto dan informasi pribadi akunmu.',
+
+                  style: AppTypography.description.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
 
-                OutlinedButton.icon(
-                  onPressed: _isBusy
-                      ? null
-                      : _mirrorProfileImage,
+                const SizedBox(height: 20),
 
-                  icon: const Icon(
-                    Icons.flip_rounded,
+                // Card foto profil.
+                _buildPhotoCard(),
+
+                const SizedBox(
+                  height: AppSpacing.sectionGap,
+                ),
+
+                // Card informasi pribadi.
+                AppDecoratedCard(
+                  variant: AppCardVariant.white,
+                  showBorder: true,
+                  showShadow: true,
+
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.stretch,
+
+                    children: [
+                      const AppSectionHeader(
+                        title: 'Informasi Pribadi',
+                        subtitle:
+                            'Informasi yang dapat kamu ubah.',
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      AppTextField(
+                        label: 'Nama Lengkap',
+                        controller: _namaController,
+                        enabled: !_isBusy,
+
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                        ),
+
+                        validator:
+                            ProfileValidator.validateNama,
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      AppTextField(
+                        label: 'Username',
+                        controller: _usernameController,
+                        enabled: !_isBusy,
+
+                        hint: 'contoh: pengguna_01',
+
+                        prefixIcon: const Icon(
+                          Icons.alternate_email,
+                        ),
+
+                        validator:
+                            ProfileValidator.validateUsername,
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      AppTextField(
+                        label: 'Nomor HP',
+                        controller: _nomorHpController,
+                        enabled: !_isBusy,
+
+                        hint: '08xxxxxxxxxx',
+                        keyboardType: TextInputType.phone,
+
+                        prefixIcon: const Icon(
+                          Icons.phone_outlined,
+                        ),
+
+                        validator:
+                            ProfileValidator.validateNomorHp,
+                      ),
+                    ],
                   ),
+                ),
+
+                const SizedBox(
+                  height: AppSpacing.sectionGap,
+                ),
+
+                // Card identitas akun.
+                AppDecoratedCard(
+                  variant: AppCardVariant.cream,
+
+                  showAbstract: true,
+                  overlayColor: AppTheme.primary,
+                  overlayOpacity: 0.07,
+
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.stretch,
+
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            color: AppTheme.primary,
+                            size: 24,
+                          ),
+
+                          SizedBox(width: 10),
+
+                          Expanded(
+                            child: Text(
+                              'Identitas Akun',
+                              style: AppTypography.sectionTitle,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      Text(
+                        'Identitas mengikuti email akun terdaftar.',
+
+                        style: AppTypography.description.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _readOnlyField(
+                        controller: _emailController,
+                        label: 'Email',
+                        icon: Icons.email_outlined,
+                        helperText:
+                            'Email tidak dapat diubah.',
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      if (_isPegawaiUnsika)
+                        DropdownButtonFormField<String>(
+                          value: _identitas,
+
+                          isExpanded: true,
+
+                          decoration: _identityDecoration(
+                            label: 'Identitas',
+                            icon: Icons.badge_outlined,
+                          ),
+
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'dosen',
+                              child: Text('Dosen'),
+                            ),
+
+                            DropdownMenuItem(
+                              value: 'staf',
+                              child: Text('Staf'),
+                            ),
+                          ],
+
+                          onChanged: _isBusy
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    _identitas = value;
+                                  });
+                                },
+
+                          validator: (value) {
+                            if (value == null) {
+                              return 'Pilih identitas.';
+                            }
+
+                            return null;
+                          },
+                        )
+                      else
+                        InputDecorator(
+                          decoration: _identityDecoration(
+                            label: 'Identitas',
+                            icon: Icons.badge_outlined,
+                            isLocked: true,
+                          ),
+
+                          child: Text(_identityLabel),
+                        ),
+
+                      if (_isMahasiswa) ...[
+                        const SizedBox(height: 16),
+
+                        _readOnlyField(
+                          controller: _npmController,
+                          label: 'NPM',
+                          icon: Icons.school_outlined,
+                          helperText:
+                              'NPM mengikuti email mahasiswa.',
+                        ),
+
+                        if (_identitas == null) ...[
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'NPM tidak valid. '
+                            'Silakan hubungi admin.',
+
+                            style: TextStyle(
+                              color: AppTheme.error,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(
+                  height: AppSpacing.sectionGap,
+                ),
+
+                FilledButton.icon(
+                  onPressed: _isBusy ||
+                          (_isMahasiswa &&
+                              _identitas == null)
+                      ? null
+                      : _saveProfile,
+
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.save_outlined),
 
                   label: Text(
-                    _isMirrored
-                        ? 'Kembalikan Foto'
-                        : 'Mirror Foto',
+                    _isSaving
+                        ? 'Menyimpan...'
+                        : 'Simpan Perubahan',
+                  ),
+
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.buttonRadius,
+                      ),
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
-                TextButton.icon(
+                OutlinedButton(
                   onPressed: _isBusy
                       ? null
-                      : _clearSelectedImage,
+                      : () {
+                          Navigator.pop(context);
+                        },
 
-                  icon: const Icon(
-                    Icons.delete_outline,
-                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
 
-                  label: const Text(
-                    'Batalkan Foto',
-                  ),
+                    backgroundColor: Colors.white,
 
-                  style: TextButton.styleFrom(
-                    foregroundColor:
-                        theme.colorScheme.error,
-                  ),
-                ),
-
-                const Text(
-                  'Foto masih berupa preview dan belum diunggah.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ],
-
-            const SizedBox(height: 30),
-
-            // Nama lengkap.
-            AppTextField(
-              label: 'Nama Lengkap',
-              controller: _namaController,
-              enabled: !_isBusy,
-              prefixIcon: const Icon(
-                Icons.person_outline,
-              ),
-              validator:
-                  ProfileValidator.validateNama,
-            ),
-
-            const SizedBox(height: 16),
-
-            // Username.
-            AppTextField(
-              label: 'Username',
-              controller: _usernameController,
-              hint: 'contoh: pengguna_01',
-              enabled: !_isBusy,
-              prefixIcon: const Icon(
-                Icons.alternate_email,
-              ),
-              validator:
-                  ProfileValidator.validateUsername,
-            ),
-
-            const SizedBox(height: 16),
-
-            // Email tidak dapat diedit.
-            _readOnlyField(
-              controller: _emailController,
-              label: 'Email',
-              icon: Icons.email_outlined,
-              helperText:
-                  'Email tidak dapat diubah.',
-            ),
-
-            const SizedBox(height: 16),
-
-            // Identitas pengguna.
-            if (_isPegawaiUnsika)
-              DropdownButtonFormField<String>(
-                value: _identitas,
-                decoration: const InputDecoration(
-                  labelText: 'Identitas',
-                  prefixIcon: Icon(
-                    Icons.badge_outlined,
-                  ),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'dosen',
-                    child: Text('Dosen'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'staf',
-                    child: Text('Staf'),
-                  ),
-                ],
-                onChanged: _isBusy
-                    ? null
-                    : (value) {
-                        setState(() {
-                          _identitas = value;
-                        });
-                      },
-                validator: (value) {
-                  if (value == null) {
-                    return 'Pilih identitas.';
-                  }
-
-                  return null;
-                },
-              )
-            else
-              InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Identitas',
-                  prefixIcon: Icon(
-                    Icons.badge_outlined,
-                  ),
-                  suffixIcon: Icon(
-                    Icons.lock_outline,
-                  ),
-                ),
-                child: Text(_identityLabel),
-              ),
-
-            // NPM hanya untuk mahasiswa.
-            if (_isMahasiswa) ...[
-              const SizedBox(height: 16),
-
-              _readOnlyField(
-                controller: _npmController,
-                label: 'NPM',
-                icon: Icons.school_outlined,
-                helperText:
-                    'NPM mengikuti email mahasiswa.',
-              ),
-
-              if (_identitas == null) ...[
-                const SizedBox(height: 8),
-
-                Text(
-                  'NPM tidak valid. '
-                  'Silakan hubungi admin.',
-                  style: TextStyle(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-
-            const SizedBox(height: 16),
-
-            // Nomor HP.
-            AppTextField(
-              label: 'Nomor HP',
-              controller: _nomorHpController,
-              hint: '08xxxxxxxxxx',
-              keyboardType: TextInputType.phone,
-              enabled: !_isBusy,
-              prefixIcon: const Icon(
-                Icons.phone_outlined,
-              ),
-              validator:
-                  ProfileValidator.validateNomorHp,
-            ),
-
-            const SizedBox(height: 32),
-
-            // Simpan perubahan.
-            FilledButton.icon(
-              onPressed: _isBusy ||
-                      (_isMahasiswa &&
-                          _identitas == null)
-                  ? null
-                  : _saveProfile,
-
-              icon: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.buttonRadius,
                       ),
-                    )
-                  : const Icon(Icons.save_outlined),
+                    ),
+                  ),
 
-              label: Text(
-                _isSaving
-                    ? 'Menyimpan...'
-                    : 'Simpan Perubahan',
-              ),
+                  child: const Text('Batal'),
+                ),
+
+                const SizedBox(height: 16),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
 
-            const SizedBox(height: 12),
+  InputDecoration _identityDecoration({
+    required String label,
+    required IconData icon,
+    String? helperText,
+    bool isLocked = false,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      helperText: helperText,
+      helperMaxLines: 2,
 
-            OutlinedButton(
-              onPressed: _isBusy
-                  ? null
-                  : () {
-                      Navigator.pop(context);
-                    },
-              child: const Text('Batal'),
-            ),
+      filled: true,
+      fillColor: Colors.white,
 
-            const SizedBox(height: 16),
-          ],
+      prefixIcon: Icon(
+        icon,
+        color: AppTheme.primary,
+      ),
+
+      suffixIcon: isLocked
+          ? const Icon(
+              Icons.lock_outline,
+              color: AppTheme.textSecondary,
+            )
+          : null,
+
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          AppSpacing.inputRadius,
+        ),
+      ),
+
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          AppSpacing.inputRadius,
+        ),
+        borderSide: const BorderSide(
+          color: AppTheme.divider,
         ),
       ),
     );
@@ -771,52 +1020,35 @@ class _EditProfilPageState
   }) {
     return TextFormField(
       controller: controller,
+
       readOnly: true,
-      decoration: InputDecoration(
-        labelText: label,
+
+      decoration: _identityDecoration(
+        label: label,
+        icon: icon,
         helperText: helperText,
-        helperMaxLines: 2,
-        prefixIcon: Icon(icon),
-        suffixIcon: const Icon(
-          Icons.lock_outline,
-        ),
+        isLocked: true,
       ),
     );
   }
 
   // Tampilan jika gagal mengambil data.
   Widget _buildError() {
-    final theme = Theme.of(context);
-
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 64,
-              color: theme.colorScheme.error,
+            AppErrorState(
+              title: 'Gagal Memuat Profil',
+
+              message: _errorMessage ??
+                  'Periksa koneksi internetmu.',
+
+              onRetry: _loadProfile,
             ),
 
-            const SizedBox(height: 16),
-
-            Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-            ),
-
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _loadProfile,
-              child: const Text('Coba Lagi'),
-            ),
-
-            const SizedBox(height: 12),
-
-            OutlinedButton(
+            TextButton(
               onPressed: () {
                 Navigator.pop(context);
               },

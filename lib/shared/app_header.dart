@@ -12,37 +12,46 @@ class AppHeader extends AppBar {
     super.actions,
     super.automaticallyImplyLeading,
     bool showPattern = true,
-    double patternOpacity = 0.10,
+    double patternOpacity = 0.25,
+    double patternScale = 6,
   }) : super(
-          backgroundColor: AppTheme.primary,
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          centerTitle: true,
-          elevation: 0,
-          toolbarHeight: AppSpacing.appBarHeight,
+         backgroundColor: AppTheme.primary,
+         foregroundColor: Colors.white,
+         surfaceTintColor: Colors.transparent,
+         centerTitle: true,
+         elevation: 0,
+         toolbarHeight: AppSpacing.appBarHeight,
 
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(AppSpacing.appBarRadius),
-              bottomRight: Radius.circular(AppSpacing.appBarRadius),
-            ),
-          ),
+         shape: const RoundedRectangleBorder(
+           borderRadius: BorderRadius.only(
+             bottomLeft: Radius.circular(AppSpacing.appBarRadius),
+             bottomRight: Radius.circular(AppSpacing.appBarRadius),
+           ),
+         ),
 
-          clipBehavior: Clip.antiAlias,
+         clipBehavior: Clip.antiAlias,
 
-          flexibleSpace: showPattern
-              ? IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: const AssetImage(AppAssets.foodPatternLight),
-                        repeat: ImageRepeat.repeat,
-                        scale: 4,
-                        opacity: patternOpacity.clamp(0.0, 1.0).toDouble(),
-                      ),
-                    ),
-                  ),
-                )
-              : null,
-        );
+         flexibleSpace: showPattern
+             ? IgnorePointer(
+                 child: SizedBox.expand(
+                   child: Image.asset(
+                     AppAssets.foodPatternLight,
+
+                     fit: BoxFit.none,
+                     repeat: ImageRepeat.repeat,
+                     alignment: Alignment.topLeft,
+                     scale: patternScale,
+
+                     color: Colors.white.withValues(
+                       alpha: patternOpacity.clamp(0.0, 1.0).toDouble(),
+                     ),
+
+                     colorBlendMode: BlendMode.srcIn,
+
+                     filterQuality: FilterQuality.medium,
+                   ),
+                 ),
+               )
+             : null,
+       );
 }

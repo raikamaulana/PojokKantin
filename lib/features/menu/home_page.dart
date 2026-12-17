@@ -66,8 +66,6 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppHeader(
-        patternOpacity: 0.10,
-
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
