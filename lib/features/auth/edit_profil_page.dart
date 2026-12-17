@@ -6,6 +6,9 @@ import '../../core/models/user_profile.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
 import '../../core/validators/profile_validator.dart';
+import '../../core/models/image_config.dart';
+import '../../core/services/image_service.dart';
+import '../../shared/image_picker_sheet.dart';
 import '../../shared/app_text_field.dart';
 
 class EditProfilPage extends StatefulWidget {
@@ -37,7 +40,16 @@ class _EditProfilPageState
   bool _isMahasiswa = false;
   bool _isPegawaiUnsika = false;
 
-  bool get _isBusy => _isLoading || _isSaving;
+  ProcessedImage? _selectedImage;
+  ProcessedImage? _originalImage;
+  ProcessedImage? _mirroredImage;
+
+  bool _isMirrored = false;
+  bool _isProcessingImage = false;
+  bool get _isBusy =>
+      _isLoading ||
+      _isSaving ||
+      _isProcessingImage;
 
   @override
   void initState() {
@@ -142,9 +154,133 @@ class _EditProfilPageState
     }
   }
 
+  // Memilih dan memproses foto profil.
+  Future<void> _pickProfileImage() async {
+    if (_isBusy) return;
+
+    FocusScope.of(context).unfocus();
+
+    final source = await ImagePickerSheet.show(context);
+
+    if (source == null || !mounted || _isBusy) return;
+
+    setState(() {
+      _isProcessingImage = true;
+    });
+
+    try {
+      final processedImage =
+          await ImageService.pickAndProcess(
+        context: context,
+        source: source,
+        type: AppImageType.profile,
+      );
+
+      if (!mounted) return;
+
+      if (processedImage == null) return;
+
+      setState(() {
+        _selectedImage = processedImage;
+        _originalImage = processedImage;
+        _mirroredImage = null;
+        _isMirrored = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Foto gagal diproses. '
+        'Silakan pilih gambar lain.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessingImage = false;
+        });
+      }
+    }
+  }
+
+  // Membalik atau mengembalikan orientasi foto.
+  Future<void> _mirrorProfileImage() async {
+    if (_isBusy || _originalImage == null) return;
+
+    // Kembalikan foto ke orientasi awal.
+    if (_isMirrored) {
+      setState(() {
+        _selectedImage = _originalImage;
+        _isMirrored = false;
+      });
+
+      return;
+    }
+
+    // Gunakan hasil mirror yang sudah tersedia.
+    if (_mirroredImage != null) {
+      setState(() {
+        _selectedImage = _mirroredImage;
+        _isMirrored = true;
+      });
+
+      return;
+    }
+
+    setState(() {
+      _isProcessingImage = true;
+    });
+
+    try {
+      final mirrored =
+          await ImageService.mirrorImage(
+        image: _originalImage!,
+        type: AppImageType.profile,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _mirroredImage = mirrored;
+        _selectedImage = mirrored;
+        _isMirrored = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        'Gagal membalik foto.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessingImage = false;
+        });
+      }
+    }
+  }
+
+  // Membatalkan foto yang baru dipilih.
+  void _clearSelectedImage() {
+    if (_isBusy) return;
+
+    setState(() {
+      _selectedImage = null;
+      _originalImage = null;
+      _mirroredImage = null;
+      _isMirrored = false;
+    });
+  }
+
   // Menyimpan perubahan profil.
   Future<void> _saveProfile() async {
     if (_isBusy || _profile == null) return;
+    if (_selectedImage != null) {
+      _showMessage(
+        'Foto masih berupa preview. '
+        'Batalkan foto untuk menyimpan data profil.',
+      );
+      return;
+    }
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -276,11 +412,11 @@ class _EditProfilPageState
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_isSaving,
+      canPop: !_isSaving && !_isProcessingImage,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Edit Profil'),
-          automaticallyImplyLeading: !_isSaving,
+          automaticallyImplyLeading: !_isSaving && !_isProcessingImage,
         ),
 
         body: SafeArea(
@@ -314,27 +450,139 @@ class _EditProfilPageState
           crossAxisAlignment:
               CrossAxisAlignment.stretch,
           children: [
-            // Foto profil sementara.
+            // Foto profil dan preview gambar.
             Center(
-              child: CircleAvatar(
-                radius: 45,
-                backgroundColor:
-                    theme.colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.person_rounded,
-                  size: 50,
-                  color: theme.colorScheme.primary,
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor:
+                        theme.colorScheme.primaryContainer,
+
+                    backgroundImage: _selectedImage == null
+                        ? null
+                        : MemoryImage(
+                            _selectedImage!.bytes,
+                          ),
+
+                    child: _selectedImage == null
+                        ? Icon(
+                            Icons.person_rounded,
+                            size: 55,
+                            color: theme.colorScheme.primary,
+                          )
+                        : null,
+                  ),
+
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+
+                    child: IconButton.filled(
+                      tooltip: 'Ganti foto profil',
+
+                      onPressed: _isBusy
+                          ? null
+                          : _pickProfileImage,
+
+                      icon: const Icon(
+                        Icons.camera_alt_outlined,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
 
-            Text(
-              'Foto Profil',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
+            if (_isProcessingImage) ...[
+              const Center(
+                child: CircularProgressIndicator(),
+              ),
+
+              const SizedBox(height: 12),
+
+              const Text(
+                'Memproses foto...',
+                textAlign: TextAlign.center,
+              ),
+            ] else ...[
+              TextButton(
+                onPressed: _isBusy
+                    ? null
+                    : _pickProfileImage,
+
+                child: Text(
+                  _selectedImage == null
+                      ? 'Tambah Foto Profil'
+                      : 'Ganti Foto Profil',
+                ),
+              ),
+
+              if (_selectedImage != null) ...[
+                Text(
+                  '${_selectedImage!.width} × '
+                  '${_selectedImage!.height} px'
+                  ' • JPEG',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  'Ukuran: '
+                  '${_selectedImage!.sizeKb.toStringAsFixed(1)} KB',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+
+                OutlinedButton.icon(
+                  onPressed: _isBusy
+                      ? null
+                      : _mirrorProfileImage,
+
+                  icon: const Icon(
+                    Icons.flip_rounded,
+                  ),
+
+                  label: Text(
+                    _isMirrored
+                        ? 'Kembalikan Foto'
+                        : 'Mirror Foto',
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                TextButton.icon(
+                  onPressed: _isBusy
+                      ? null
+                      : _clearSelectedImage,
+
+                  icon: const Icon(
+                    Icons.delete_outline,
+                  ),
+
+                  label: const Text(
+                    'Batalkan Foto',
+                  ),
+
+                  style: TextButton.styleFrom(
+                    foregroundColor:
+                        theme.colorScheme.error,
+                  ),
+                ),
+
+                const Text(
+                  'Foto masih berupa preview dan belum diunggah.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
 
             const SizedBox(height: 30),
 
