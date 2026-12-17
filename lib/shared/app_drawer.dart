@@ -7,6 +7,9 @@ import '../core/route_names.dart';
 import '../core/theme.dart';
 import '../core/logout_helper.dart';
 import '../core/services/auth_service.dart';
+import '../core/models/image_config.dart';
+import '../core/notifiers/profile_notifier.dart';
+import 'app_network_image.dart';
 
 class AppDrawer extends StatefulWidget {
   // Dipertahankan sementara agar pemanggilan
@@ -32,10 +35,31 @@ class _AppDrawerState extends State<AppDrawer> {
   @override
   void initState() {
     super.initState();
+    ProfileNotifier.revision.addListener(
+      _onProfileChanged,
+    );
     _loadProfile();
   }
 
+  void _onProfileChanged() {
+    if (!mounted) return;
+    _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    ProfileNotifier.revision.removeListener(
+      _onProfileChanged,
+    );
+    super.dispose();
+  }
+
+  int _profileRequestId = 0;
+  
   Future<void> _loadProfile() async {
+    final requestId = ++_profileRequestId;
+    final userId = AuthService.currentUser?.id;
+
     setState(() {
       _isLoading = true;
       _profile = null;
@@ -46,19 +70,34 @@ class _AppDrawerState extends State<AppDrawer> {
       final profile =
           await AuthService.getCurrentProfile();
 
-      if (!mounted) return;
+      if (!mounted ||
+          requestId != _profileRequestId) {
+        return;
+      }
+
+      if (userId == null ||
+          AuthService.currentUser?.id != userId ||
+          profile['id'] != userId) {
+        throw StateError(
+          'Session pengguna telah berubah.',
+        );
+      }
 
       setState(() {
         _profile = profile;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted ||
+          requestId != _profileRequestId) {
+        return;
+      }
 
       setState(() {
         _errorMessage = 'Gagal memuat profil.';
       });
     } finally {
-      if (mounted) {
+      if (mounted &&
+          requestId == _profileRequestId) {
         setState(() {
           _isLoading = false;
         });
@@ -304,13 +343,10 @@ class _AppDrawerState extends State<AppDrawer> {
                     ],
                   ),
           ),
-
           // Footer aplikasi.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(
-              20, 12, 20, 20,
-            ),
+
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(
@@ -318,12 +354,26 @@ class _AppDrawerState extends State<AppDrawer> {
                 ),
               ),
             ),
-            child: const Text(
-              'Pojok Kantin v1.0.0',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: Color(0xFFAAAAAA),
+
+            child: SafeArea(
+              top: false,
+              left: false,
+              right: false,
+
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  20, 12, 20, 20,
+                ),
+
+                child: const Text(
+                  'Pojok Kantin v1.0.0',
+                  textAlign: TextAlign.center,
+
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFFAAAAAA),
+                  ),
+                ),
               ),
             ),
           ),
@@ -333,18 +383,14 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   Widget _buildHeader() {
-    final nama =
-        _profile?['nama'] as String? ?? '';
-
+    final nama = _profile?['nama'] as String? ?? '';
     final email =
         _profile?['email'] as String? ??
         AuthService.currentUser?.email ??
         '';
-
-    final identitas =
-        _profile?['identitas'] as String?;
-
+    final identitas = _profile?['identitas'] as String?;
     final role = _profile?['role'] as String?;
+    final imagePath = _profile?['image_url'] as String?;
 
     return Container(
       width: double.infinity,
@@ -401,13 +447,12 @@ class _AppDrawerState extends State<AppDrawer> {
 
             Row(
               children: [
-                const CircleAvatar(
-                  radius: 27,
-                  backgroundColor: AppTheme.tint,
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 30,
-                    color: AppTheme.primary,
+                ClipOval(
+                  child: AppNetworkImage(
+                    path: imagePath,
+                    type: AppImageType.profile,
+                    width: 54,
+                    height: 54,
                   ),
                 ),
 

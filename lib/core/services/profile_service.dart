@@ -4,6 +4,7 @@ import '../models/image_config.dart';
 import 'image_service.dart';
 import 'storage_service.dart';
 import '../models/user_profile.dart';
+import '../notifiers/profile_notifier.dart';
 import 'auth_service.dart';
 import 'supabase_service.dart';
 
@@ -157,6 +158,10 @@ class ProfileService {
         path: oldPath,
         ownerId: profileId,
       );
+    }
+
+    if (AuthService.currentUser?.id == profileId) {
+      ProfileNotifier.notifyChanged();
     }
 
     return updatedProfile;
