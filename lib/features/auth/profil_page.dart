@@ -15,6 +15,8 @@ import '../../shared/app_decorated_card.dart';
 import '../../shared/app_section_header.dart';
 import '../../shared/app_loading.dart';
 import '../../shared/app_error_state.dart';
+import '../../core/models/image_config.dart';
+import '../../shared/app_network_image.dart';
 
 class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});
@@ -377,14 +379,12 @@ class _ProfilPageState extends State<ProfilPage> {
               ),
             ),
 
-            child: const CircleAvatar(
-              radius: 46,
-              backgroundColor: AppTheme.tint,
-
-              child: Icon(
-                Icons.person_rounded,
-                size: 54,
-                color: AppTheme.primary,
+            child: ClipOval(
+              child: AppNetworkImage(
+                path: profile.imageUrl,
+                type: AppImageType.profile,
+                width: 92,
+                height: 92,
               ),
             ),
           ),

@@ -40,17 +40,25 @@ class ImageService {
   }) async {
     final config = ImageConfig.forType(type);
 
+    debugPrint('[ImageService] Membuka image picker...');
+
     final pickedFile = await _picker.pickImage(
       source: source,
-      maxWidth: 2400,
-      maxHeight: 2400,
+      maxWidth: kIsWeb ? null : 2400,
+      maxHeight: kIsWeb ? null : 2400,
     );
 
     if (pickedFile == null) return null;
 
+    debugPrint('[ImageService] Foto berhasil dipilih.');
+
     final originalBytes = await pickedFile.length();
 
+    debugPrint('[ImageService] Ukuran awal: $originalBytes bytes.');
+
     if (!context.mounted) return null;
+
+    debugPrint('[ImageService] Membuka cropper...');
 
     final croppedFile = await ImageCropper().cropImage(
       sourcePath: pickedFile.path,
@@ -78,10 +86,10 @@ class ImageService {
         if (kIsWeb)
           WebUiSettings(
             context: context,
-            presentStyle: WebPresentStyle.dialog,
+            presentStyle: WebPresentStyle.page,
             size: const CropperSize(
-              width: 480,
-              height: 480,
+              width: 400,
+              height: 400,
             ),
           ),
       ],
@@ -90,12 +98,16 @@ class ImageService {
     // Pengguna membatalkan crop.
     if (croppedFile == null) return null;
 
-    final croppedBytes =
-        await croppedFile.readAsBytes();
+    debugPrint('[ImageService] Crop berhasil.');
+
+    final croppedBytes = await croppedFile.readAsBytes();
+
+    debugPrint('[ImageService] Membaca hasil crop berhasil.');
+    debugPrint('[ImageService] Memulai kompresi...');
 
     // Pemrosesan di isolate pada Android.
     // Pada Web, compute berjalan di event loop.
-    return compute(
+    final result = await compute(
       _processImage,
       <String, dynamic>{
         'bytes': croppedBytes,
@@ -106,6 +118,11 @@ class ImageService {
         'originalBytes': originalBytes,
       },
     );
+
+    debugPrint('[ImageService] Kompresi berhasil.');
+    debugPrint('[ImageService] Ukuran akhir: ${result.sizeKb} KB.');
+
+    return result;
   }
 
   // Membalik gambar secara horizontal.

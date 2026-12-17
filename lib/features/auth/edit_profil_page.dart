@@ -20,6 +20,7 @@ import '../../shared/app_decorated_card.dart';
 import '../../shared/app_section_header.dart';
 import '../../shared/app_loading.dart';
 import '../../shared/app_error_state.dart';
+import '../../shared/app_network_image.dart';
 
 class EditProfilPage extends StatefulWidget {
   const EditProfilPage({super.key});
@@ -56,6 +57,11 @@ class _EditProfilPageState
 
   bool _isMirrored = false;
   bool _isProcessingImage = false;
+  bool _removeExistingImage = false;
+  bool get _hasExistingImage =>
+      _profile?.imageUrl != null &&
+      _profile!.imageUrl!.trim().isNotEmpty;
+
   bool get _isBusy =>
       _isLoading ||
       _isSaving ||
@@ -195,6 +201,7 @@ class _EditProfilPageState
         _originalImage = processedImage;
         _mirroredImage = null;
         _isMirrored = false;
+        _removeExistingImage = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -278,24 +285,89 @@ class _EditProfilPageState
       _originalImage = null;
       _mirroredImage = null;
       _isMirrored = false;
+      _removeExistingImage = false;
+    });
+  }
+
+  // Menandai foto lama untuk dihapus.
+  Future<void> _removeProfileImage() async {
+    if (_isBusy || !_hasExistingImage) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+
+          icon: const Icon(
+            Icons.delete_outline_rounded,
+            color: AppTheme.error,
+            size: 36,
+          ),
+
+          title: const Text('Hapus Foto Profil?'),
+
+          content: const Text(
+            'Foto profil akan dihapus setelah kamu '
+            'menekan Simpan Perubahan.',
+            textAlign: TextAlign.center,
+          ),
+
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Batal'),
+            ),
+
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.error,
+                foregroundColor: Colors.white,
+              ),
+
+              child: const Text('Hapus Foto'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true || _isBusy) {
+      return;
+    }
+
+    setState(() {
+      _selectedImage = null;
+      _originalImage = null;
+      _mirroredImage = null;
+      _isMirrored = false;
+      _removeExistingImage = true;
+    });
+  }
+
+  void _undoRemoveProfileImage() {
+    if (_isBusy) return;
+
+    setState(() {
+      _removeExistingImage = false;
     });
   }
 
   // Menyimpan perubahan profil.
   Future<void> _saveProfile() async {
     if (_isBusy || _profile == null) return;
-    if (_selectedImage != null) {
-      _showMessage(
-        'Foto masih berupa preview. '
-        'Batalkan foto untuk menyimpan data profil.',
-      );
-      return;
-    }
-
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
     if (_identitas == null) {
       _showMessage(
         'Identitas pengguna belum valid.',
@@ -317,6 +389,9 @@ class _EditProfilPageState
         username: _usernameController.text,
         nomorHp: _nomorHpController.text,
         identitas: _identitas!,
+
+        newImage: _selectedImage,
+        removeImage: _removeExistingImage,
       );
 
       if (!mounted) return;
@@ -329,11 +404,16 @@ class _EditProfilPageState
         return;
       }
 
-      if (!updatedProfile.profileCompleted) {
-        setState(() {
-          _profile = updatedProfile;
-        });
+      setState(() {
+        _profile = updatedProfile;
+        _selectedImage = null;
+        _originalImage = null;
+        _mirroredImage = null;
+        _isMirrored = false;
+        _removeExistingImage = false;
+      });
 
+      if (!updatedProfile.profileCompleted) {
         _showMessage(
           'Data tersimpan, tetapi profil belum lengkap. '
           'Silakan periksa kembali informasi akun.',
@@ -372,8 +452,8 @@ class _EditProfilPageState
 
         case 'PGRST116':
           _showMessage(
-            'Profil tidak ditemukan atau '
-            'session sudah tidak berlaku.',
+            'Profil tidak ditemukan atau sudah berubah '
+            'di perangkat lain. Buka kembali Edit Profil.',
           );
           break;
 
@@ -383,9 +463,14 @@ class _EditProfilPageState
             '${e.message}',
           );
       }
+    } on StorageException catch (_) {
+      if (!mounted) return;
+      _showMessage(
+        'Gagal mengunggah foto profil. '
+        'Periksa koneksi dan coba lagi.',
+      );  
     } catch (_) {
       if (!mounted) return;
-
       _showMessage(
         'Gagal menyimpan perubahan. '
         'Periksa koneksi atau session akun.',
@@ -454,9 +539,13 @@ class _EditProfilPageState
       ),
     );
   }
-
+  
   // Card pengelolaan foto profil.
   Widget _buildPhotoCard() {
+    final hasSavedPhoto = _hasExistingImage && !_removeExistingImage;
+    final hasPreview = _selectedImage != null;
+    final hasPhoto = hasPreview || hasSavedPhoto;
+
     return AppDecoratedCard(
       variant: AppCardVariant.blush,
       radius: AppSpacing.heroRadius,
@@ -473,7 +562,6 @@ class _EditProfilPageState
           Center(
             child: Stack(
               clipBehavior: Clip.none,
-
               children: [
                 Container(
                   padding: const EdgeInsets.all(4),
@@ -486,23 +574,25 @@ class _EditProfilPageState
                     ),
                   ),
 
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
+                  child: ClipOval(
+                    child: SizedBox(
+                      width: 100,
+                      height: 100,
 
-                    backgroundImage: _selectedImage == null
-                        ? null
-                        : MemoryImage(
-                            _selectedImage!.bytes,
-                          ),
+                      child: hasPreview
+                          ? Image.memory(
+                              _selectedImage!.bytes,
+                              fit: BoxFit.cover,
+                            )
+                          : AppNetworkImage(
+                              path: hasSavedPhoto
+                                  ? _profile?.imageUrl
+                                  : null,
 
-                    child: _selectedImage == null
-                        ? const Icon(
-                            Icons.person_rounded,
-                            size: 55,
-                            color: AppTheme.primary,
-                          )
-                        : null,
+                              type: AppImageType.profile,
+                              backgroundColor: Colors.white,
+                            ),
+                    ),
                   ),
                 ),
 
@@ -529,7 +619,7 @@ class _EditProfilPageState
 
           const SizedBox(height: 16),
 
-          Text(
+          const Text(
             'Foto Profil',
             textAlign: TextAlign.center,
             style: AppTypography.sectionTitle,
@@ -538,7 +628,16 @@ class _EditProfilPageState
           const SizedBox(height: 4),
 
           Text(
-            'Tambahkan foto agar akunmu lebih personal.',
+            hasPreview
+                ? 'Foto baru siap disimpan.'
+                : _removeExistingImage
+                    ? 'Foto akan dihapus setelah '
+                        'perubahan disimpan.'
+                    : hasSavedPhoto
+                        ? 'Foto profilmu sudah tersimpan.'
+                        : 'Tambahkan foto agar akunmu '
+                            'lebih personal.',
+
             textAlign: TextAlign.center,
 
             style: AppTypography.description.copyWith(
@@ -563,13 +662,14 @@ class _EditProfilPageState
               ),
 
               label: Text(
-                _selectedImage == null
-                    ? 'Tambah Foto'
-                    : 'Ganti Foto',
+                hasPhoto
+                    ? 'Ganti Foto'
+                    : 'Tambah Foto',
               ),
             ),
 
-            if (_selectedImage != null) ...[
+            // Foto baru yang belum disimpan.
+            if (hasPreview) ...[
               const SizedBox(height: 12),
 
               Text(
@@ -589,9 +689,7 @@ class _EditProfilPageState
                     ? null
                     : _mirrorProfileImage,
 
-                icon: const Icon(
-                  Icons.flip_rounded,
-                ),
+                icon: const Icon(Icons.flip_rounded),
 
                 label: Text(
                   _isMirrored
@@ -612,28 +710,65 @@ class _EditProfilPageState
                     ? null
                     : _clearSelectedImage,
 
-                icon: const Icon(
-                  Icons.delete_outline,
+                icon: const Icon(Icons.close_rounded),
+
+                label: const Text(
+                  'Batalkan Foto Baru',
                 ),
 
-                label: const Text('Batalkan Foto'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.error,
+                ),
+              ),
+            ],
+
+            // Foto yang sudah tersimpan.
+            if (hasSavedPhoto && !hasPreview)
+              TextButton.icon(
+                onPressed: _isBusy
+                    ? null
+                    : _removeProfileImage,
+
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                ),
+
+                label: const Text(
+                  'Hapus Foto Profil',
+                ),
 
                 style: TextButton.styleFrom(
                   foregroundColor: AppTheme.error,
                 ),
               ),
 
-              Text(
-                'Foto masih berupa preview '
-                'dan belum diunggah.',
+            // Foto ditandai untuk dihapus.
+            if (_removeExistingImage)
+              TextButton.icon(
+                onPressed: _isBusy
+                    ? null
+                    : _undoRemoveProfileImage,
 
-                textAlign: TextAlign.center,
+                icon: const Icon(Icons.undo_rounded),
 
-                style: AppTypography.description.copyWith(
-                  color: AppTheme.textSecondary,
+                label: const Text(
+                  'Batalkan Penghapusan',
                 ),
               ),
-            ],
+          ],
+
+          if (_isSaving) ...[
+            const SizedBox(height: 12),
+
+            const LinearProgressIndicator(),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'Menyimpan perubahan...',
+              textAlign: TextAlign.center,
+              style: AppTypography.caption,
+            ),
           ],
         ],
       ),
