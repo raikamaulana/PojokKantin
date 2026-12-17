@@ -46,6 +46,7 @@ class RouteGuard {
   static const Set<String> adminRoutes = {
     AppRoutes.adminDashboard,
     AppRoutes.adminPengajuan,
+    AppRoutes.adminPengajuanDetail,
     AppRoutes.adminKantin,
     AppRoutes.adminLokasi,
   };
@@ -57,21 +58,15 @@ class RouteGuard {
     AppRoutes.notifications,
   };
 
-  static bool canAccess(
-    String routeName,
-    Map<String, dynamic> profile,
-  ) {
+  static bool canAccess(String routeName, Map<String, dynamic> profile) {
     if (publicRoutes.contains(routeName)) {
       return true;
     }
 
     final role = profile['role'];
-    final completed =
-        profile['profile_completed'] == true;
+    final completed = profile['profile_completed'] == true;
 
-    if (role != 'user' &&
-        role != 'penjual' &&
-        role != 'admin') {
+    if (role != 'user' && role != 'penjual' && role != 'admin') {
       return false;
     }
 

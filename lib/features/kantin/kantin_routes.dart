@@ -10,6 +10,8 @@ import 'kantin_edit_page.dart';
 import 'kantin_menunggu_page.dart';
 import 'kantin_profil_page.dart';
 import 'admin_lokasi_page.dart';
+import 'admin_pengajuan_page.dart';
+import 'admin_pengajuan_detail_page.dart';
 
 class KantinRoutes {
   KantinRoutes._();
@@ -30,9 +32,10 @@ class KantinRoutes {
     // Dashboard admin.
     AppRoutes.adminDashboard: (context) => const AdminDashboardPage(),
 
-    // Daftar pengajuan asli.
-    AppRoutes.adminPengajuan: (context) =>
-        const AdminKantinOverviewPage(type: AdminOverviewType.pengajuan),
+    // Pengajuan kantin admin.
+    AppRoutes.adminPengajuan: (context) => const AdminPengajuanPage(),
+    AppRoutes.adminPengajuanDetail: (context) =>
+        const AdminPengajuanDetailPage(),
 
     // Daftar kantin terdaftar.
     AppRoutes.adminKantin: (context) =>

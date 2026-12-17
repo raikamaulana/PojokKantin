@@ -50,9 +50,9 @@ class _NotificationPageState extends State<NotificationPage> {
       if (!mounted || AuthService.currentUser?.id != owner || item == null) {
         return;
       }
-      // Admin detail is connected in Fase 6.5. Until then use the real list.
+      // Buka halaman berdasarkan jenis notifikasi.
       final route = item.isAdminApplication
-          ? AppRoutes.adminPengajuan
+          ? AppRoutes.adminPengajuanDetail
           : item.isOwnerEvent
           ? AppRoutes.kantinMenunggu
           : null;

@@ -15,6 +15,7 @@ import '../../core/services/kantin_service.dart';
 import '../../core/services/profile_service.dart';
 import '../../core/services/kantin_location_service.dart';
 import '../../core/theme.dart';
+import '../../core/services/kantin_review_service.dart';
 import '../../shared/app_background.dart';
 import '../../shared/app_decorated_card.dart';
 import '../../shared/app_drawer.dart';
@@ -43,6 +44,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     super.initState();
     ProfileNotifier.revision.addListener(_onProfileChanged);
     KantinLocationService.revision.addListener(_onProfileChanged);
+    KantinReviewService.revision.addListener(_onProfileChanged);
     _load();
   }
 
@@ -50,6 +52,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   void dispose() {
     ProfileNotifier.revision.removeListener(_onProfileChanged);
     KantinLocationService.revision.removeListener(_onProfileChanged);
+    KantinReviewService.revision.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -106,11 +109,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return Scaffold(
       appBar: AppHeader(
         title: const Text('Dashboard Admin'),
-        actions: [
-          NotificationBell(
-            onReturn: _load,
-          ),
-        ],
+        actions: [NotificationBell(onReturn: _load)],
       ),
       drawer: const AppDrawer(),
       body: AppBackground(
@@ -407,7 +406,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           Text(
             data.active == 0
                 ? 'Belum ada slot aktif.'
-                : '${data.occupied} dari ${data.active} slot ditempati atau dicadangkan.',
+                : '${data.occupied} dari ${data.active} slot ditempati atau dibooking.',
             style: AppTypography.caption.copyWith(
               color: AppTheme.textSecondary,
             ),
