@@ -1,7 +1,10 @@
+
 import 'package:flutter/material.dart';
+
 import '../../core/route_names.dart';
-import 'admin_pengajuan_detail_page.dart';
-import 'admin_pengajuan_page.dart';
+
+import 'admin_dashboard_page.dart';
+import 'admin_kantin_overview_page.dart';
 import 'kantin_dashboard_page.dart';
 import 'kantin_daftar_page.dart';
 import 'kantin_edit_page.dart';
@@ -12,22 +15,43 @@ class KantinRoutes {
   KantinRoutes._();
 
   static Map<String, WidgetBuilder> get routes => {
-    // Pendaftaran kantin
-    AppRoutes.kantinDaftar: (context) => const KantinDaftarPage(),
+    // Pendaftaran kantin.
+    AppRoutes.kantinDaftar: (context) =>
+        const KantinDaftarPage(),
 
-    AppRoutes.kantinMenunggu: (context) => const KantinMenungguPage(),
+    AppRoutes.kantinMenunggu: (context) =>
+        const KantinMenungguPage(),
 
-    // Dashboard penjual
-    AppRoutes.kantinDashboard: (context) => const KantinDashboardPage(),
+    // Dashboard penjual.
+    AppRoutes.kantinDashboard: (context) =>
+        const KantinDashboardPage(),
 
-    AppRoutes.kantinProfil: (context) => const KantinProfilPage(),
+    AppRoutes.kantinProfil: (context) =>
+        const KantinProfilPage(),
 
-    AppRoutes.kantinProfilEdit: (context) => const KantinEditPage(),
+    AppRoutes.kantinProfilEdit: (context) =>
+        const KantinEditPage(),
 
-    // Panel admin
-    AppRoutes.adminPengajuan: (context) => const AdminPengajuanPage(),
+    // Dashboard admin.
+    AppRoutes.adminDashboard: (context) =>
+        const AdminDashboardPage(),
 
-    AppRoutes.adminPengajuanDetail: (context) =>
-        const AdminPengajuanDetailPage(),
+    // Daftar pengajuan asli.
+    AppRoutes.adminPengajuan: (context) =>
+        const AdminKantinOverviewPage(
+          type: AdminOverviewType.pengajuan,
+        ),
+
+    // Daftar kantin terdaftar.
+    AppRoutes.adminKantin: (context) =>
+        const AdminKantinOverviewPage(
+          type: AdminOverviewType.kantin,
+        ),
+
+    // Daftar zona dan slot.
+    AppRoutes.adminLokasi: (context) =>
+        const AdminKantinOverviewPage(
+          type: AdminOverviewType.lokasi,
+        ),
   };
 }

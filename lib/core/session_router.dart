@@ -8,9 +8,9 @@ class SessionRouter {
     final profileCompleted =
         profile['profile_completed'] == true;
 
-    // Admin tidak wajib melengkapi profil pembeli.
+    // Admin langsung masuk Dashboard Admin.
     if (role == 'admin') {
-      return AppRoutes.adminPengajuan;
+      return AppRoutes.adminDashboard;
     }
 
     // Pastikan role dikenali.

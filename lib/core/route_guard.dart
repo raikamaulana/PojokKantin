@@ -43,8 +43,10 @@ class RouteGuard {
 
   // Halaman khusus admin.
   static const Set<String> adminRoutes = {
+    AppRoutes.adminDashboard,
     AppRoutes.adminPengajuan,
-    AppRoutes.adminPengajuanDetail,
+    AppRoutes.adminKantin,
+    AppRoutes.adminLokasi,
   };
 
   // Halaman profil bersama.

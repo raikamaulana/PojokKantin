@@ -310,26 +310,50 @@ class _AppDrawerState extends State<AppDrawer> {
                           ),
                         ),
                       ],
-
-
                       // Menu admin.
                       if (isAdmin) ...[
                         _sectionLabel('ADMIN'),
-
+                        _menuTile(
+                          icon: Icons.dashboard_outlined,
+                          title: 'Dashboard Admin',
+                          onTap: () {
+                            if (currentRoute == AppRoutes.adminDashboard) {
+                              Navigator.pop(context);
+                            } else {
+                              _switchMode(
+                                context,
+                                AppRoutes.adminDashboard,
+                              );
+                            }
+                          },
+                        ),
                         _menuTile(
                           icon: Icons.fact_check_outlined,
-                          title: 'Cek Pengajuan Kantin',
+                          title: 'Pengajuan Kantin',
                           onTap: () => _navigate(
                             context,
                             AppRoutes.adminPengajuan,
                           ),
                         ),
+                        _menuTile(
+                          icon: Icons.storefront_outlined,
+                          title: 'Daftar Kantin',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.adminKantin,
+                          ),
+                        ),
+                        _menuTile(
+                          icon: Icons.map_outlined,
+                          title: 'Kelola Lokasi Kantin',
+                          onTap: () => _navigate(
+                            context,
+                            AppRoutes.adminLokasi,
+                          ),
+                        ),
                       ],
-
                       const SizedBox(height: 12),
-
                       _sectionLabel('AKUN'),
-
                       _menuTile(
                         icon: Icons.logout_rounded,
                         title: 'Keluar Akun',

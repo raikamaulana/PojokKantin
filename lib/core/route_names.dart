@@ -16,8 +16,11 @@ class AppRoutes {
   static const String kantinDashboard = '/kantin/dashboard';
   static const String kantinProfil = '/kantin/profil';
   static const String kantinProfilEdit = '/kantin/profil/edit';
+  static const String adminDashboard = '/admin/dashboard';
   static const String adminPengajuan = '/admin/pengajuan';
   static const String adminPengajuanDetail = '/admin/pengajuan/detail';
+  static const String adminKantin = '/admin/kantin';
+  static const String adminLokasi = '/admin/lokasi';
 
   // Raika — Menu & Beranda
   static const String home = '/home';
