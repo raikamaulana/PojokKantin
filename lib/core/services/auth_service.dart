@@ -16,6 +16,66 @@ class AuthService {
   // Memeriksa apakah pengguna memiliki session.
   static bool get isLoggedIn => currentSession != null;
 
+  // Memeriksa apakah akun terhubung dengan Google.
+  static bool get hasGoogleIdentity {
+    final identities = currentUser?.identities;
+
+    return identities?.any(
+          (identity) => identity.provider == 'google',
+        ) ??
+        false;
+  }
+
+  // Mengambil URL foto dari identitas Google.
+  static String? get googlePhotoUrl {
+    final user = currentUser;
+
+    if (user == null || !hasGoogleIdentity) {
+      return null;
+    }
+
+    String? validateUrl(dynamic value) {
+      if (value is! String || value.trim().isEmpty) {
+        return null;
+      }
+
+      final uri = Uri.tryParse(value);
+
+      if (uri == null || uri.scheme != 'https') {
+        return null;
+      }
+
+      final host = uri.host.toLowerCase();
+
+      final isGoogleHost =
+          host == 'googleusercontent.com' ||
+          host.endsWith('.googleusercontent.com');
+
+      if (!isGoogleHost) return null;
+
+      return uri.toString();
+    }
+
+    // Prioritaskan metadata identitas Google.
+    for (final identity in user.identities ?? []) {
+      if (identity.provider != 'google') continue;
+
+      final data = identity.identityData;
+
+      final url =
+          validateUrl(data?['avatar_url']) ??
+          validateUrl(data?['picture']);
+
+      if (url != null) return url;
+    }
+
+    // Fallback ke metadata pengguna.
+    final metadata = user.userMetadata;
+
+    return validateUrl(metadata?['avatar_url']) ??
+        validateUrl(metadata?['picture']);
+  }
+
   // Memulihkan session saat aplikasi dibuka kembali.
   static Future<bool> restoreSession() async {
     final session = currentSession;

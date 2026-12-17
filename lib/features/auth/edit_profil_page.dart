@@ -1,7 +1,10 @@
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../core/services/google_photo_service.dart';
 import '../../core/models/user_profile.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
@@ -169,30 +172,69 @@ class _EditProfilPageState
       }
     }
   }
-
+  
   // Memilih dan memproses foto profil.
   Future<void> _pickProfileImage() async {
     if (_isBusy) return;
 
+    final profileId = _profile?.id;
+
+    if (profileId == null) return;
+
     FocusScope.of(context).unfocus();
 
-    final source = await ImagePickerSheet.show(context);
+    final source = await ImagePickerSheet.show(
+      context,
+      showGoogleOption:
+          GooglePhotoService.isAvailable,
+    );
 
-    if (source == null || !mounted || _isBusy) return;
+    if (source == null || !mounted || _isBusy) {
+      return;
+    }
+
+    if (AuthService.currentUser?.id != profileId) {
+      _showMessage(
+        'Session pengguna telah berubah.',
+      );
+      return;
+    }
 
     setState(() {
       _isProcessingImage = true;
     });
 
     try {
-      final processedImage =
-          await ImageService.pickAndProcess(
-        context: context,
-        source: source,
-        type: AppImageType.profile,
-      );
+      final ProcessedImage? processedImage;
+
+      if (source == AppPhotoSource.google) {
+        // Mengambil foto dari akun Google.
+        processedImage =
+            await GooglePhotoService.fetchProfilePhoto();
+      } else {
+        // Kamera dan galeri menggunakan
+        // ImageService seperti sebelumnya.
+        final imageSource =
+            source == AppPhotoSource.camera
+                ? ImageSource.camera
+                : ImageSource.gallery;
+
+        processedImage =
+            await ImageService.pickAndProcess(
+          context: context,
+          source: imageSource,
+          type: AppImageType.profile,
+        );
+      }
 
       if (!mounted) return;
+
+      if (AuthService.currentUser?.id != profileId) {
+        _showMessage(
+          'Session pengguna telah berubah.',
+        );
+        return;
+      }
 
       if (processedImage == null) return;
 
@@ -203,13 +245,41 @@ class _EditProfilPageState
         _isMirrored = false;
         _removeExistingImage = false;
       });
-    } catch (_) {
+
+      if (source == AppPhotoSource.google) {
+        _showMessage(
+          'Foto Google siap disimpan.',
+        );
+      }
+    } on TimeoutException {
       if (!mounted) return;
 
       _showMessage(
-        'Foto gagal diproses. '
-        'Silakan pilih gambar lain.',
+        'Pengambilan foto terlalu lama. '
+        'Silakan coba kembali.',
       );
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint(
+        '[ProfilePhoto] Error type: ${e.runtimeType}',
+      );
+
+      debugPrint(
+        '[ProfilePhoto] Error detail: $e',
+      );
+
+      if (source == AppPhotoSource.google) {
+        _showMessage(
+          'Foto Google tidak dapat diambil. '
+          'Coba kembali atau gunakan galeri.',
+        );
+      } else {
+        _showMessage(
+          'Foto gagal diproses. '
+          'Silakan pilih gambar lain.',
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -545,6 +615,7 @@ class _EditProfilPageState
     final hasSavedPhoto = _hasExistingImage && !_removeExistingImage;
     final hasPreview = _selectedImage != null;
     final hasPhoto = hasPreview || hasSavedPhoto;
+    final hasGooglePhoto = GooglePhotoService.isAvailable;
 
     return AppDecoratedCard(
       variant: AppCardVariant.blush,
@@ -646,6 +717,55 @@ class _EditProfilPageState
           ),
 
           const SizedBox(height: 16),
+
+          if (hasGooglePhoto && !hasPreview) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(
+                  alpha: 0.60,
+                ),
+
+                borderRadius: BorderRadius.circular(12),
+
+                border: Border.all(
+                  color: AppTheme.divider,
+                ),
+              ),
+
+              child: Row(
+                mainAxisAlignment:
+                    MainAxisAlignment.center,
+
+                children: [
+                  const Icon(
+                    Icons.link_rounded,
+                    color: AppTheme.primary,
+                    size: 18,
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  Flexible(
+                    child: Text(
+                      'Foto akun Google tersedia.',
+
+                      style:
+                          AppTypography.caption.copyWith(
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 12),
+          ],
 
           if (_isProcessingImage)
             const AppLoading(

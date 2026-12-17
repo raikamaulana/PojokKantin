@@ -39,6 +39,7 @@ dependencies:
   image_cropper: 9.1.0
   image: ^4.13.1
   uuid: ^4.7.0
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

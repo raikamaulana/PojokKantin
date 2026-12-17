@@ -125,6 +125,33 @@ class ImageService {
     return result;
   }
 
+  // Memproses gambar dari data bytes.
+  // Digunakan untuk foto Google dan sumber gambar lainnya.
+  static Future<ProcessedImage> processBytes({
+    required Uint8List bytes,
+    required AppImageType type,
+  }) async {
+    if (bytes.isEmpty) {
+      throw const FormatException(
+        'Data gambar kosong.',
+      );
+    }
+
+    final config = ImageConfig.forType(type);
+
+    return compute(
+      _processImage,
+      <String, dynamic>{
+        'bytes': bytes,
+        'width': config.width,
+        'height': config.height,
+        'targetBytes': config.targetBytes,
+        'maxBytes': config.maxBytes,
+        'originalBytes': bytes.lengthInBytes,
+      },
+    );
+  }
+
   // Membalik gambar secara horizontal.
   static Future<ProcessedImage> mirrorImage({
     required ProcessedImage image,

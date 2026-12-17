@@ -1,18 +1,25 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../core/theme.dart';
+
+enum AppPhotoSource {
+  camera,
+  gallery,
+  google,
+}
 
 class ImagePickerSheet {
   ImagePickerSheet._();
 
-  static Future<ImageSource?> show(
-    BuildContext context,
-  ) {
-    return showModalBottomSheet<ImageSource>(
+  static Future<AppPhotoSource?> show(
+    BuildContext context, {
+    bool showGoogleOption = false,
+  }) {
+    return showModalBottomSheet<AppPhotoSource>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
@@ -28,79 +35,96 @@ class ImagePickerSheet {
 
         return SafeArea(
           top: false,
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                20, 0, 20, 20,
+              ),
 
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              20, 0, 20, 20,
-            ),
-
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Pilih Foto',
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(
-                    fontWeight: FontWeight.bold,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Pilih Foto',
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 8),
+                  const SizedBox(height: 8),
 
-                const Text(
-                  'Pilih sumber gambar yang ingin digunakan.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 13,
+                  const Text(
+                    'Pilih sumber gambar yang ingin digunakan.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                if (!kIsWeb) ...[
+                  if (!kIsWeb) ...[
+                    _sourceCard(
+                      icon: Icons.camera_alt_outlined,
+                      title: 'Kamera',
+                      subtitle: 'Ambil foto baru',
+                      onTap: () {
+                        Navigator.pop(
+                          sheetContext,
+                          AppPhotoSource.camera,
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+                  ],
+
                   _sourceCard(
-                    icon: Icons.camera_alt_outlined,
-                    title: 'Kamera',
-                    subtitle: 'Ambil foto baru',
+                    icon: Icons.photo_library_outlined,
+                    title: 'Galeri',
+                    subtitle:
+                        'Pilih gambar dari perangkat',
                     onTap: () {
                       Navigator.pop(
                         sheetContext,
-                        ImageSource.camera,
+                        AppPhotoSource.gallery,
                       );
                     },
                   ),
+                  if (showGoogleOption) ...[
+                    const SizedBox(height: 12),
 
-                  const SizedBox(height: 12),
-                ],
+                    _sourceCard(
+                      icon: Icons.account_circle_outlined,
+                      title: 'Gunakan Foto Google',
+                      subtitle: 'Ambil foto dari akun Google',
 
-                _sourceCard(
-                  icon: Icons.photo_library_outlined,
-                  title: 'Galeri',
-                  subtitle:
-                      'Pilih gambar dari perangkat',
-                  onTap: () {
-                    Navigator.pop(
-                      sheetContext,
-                      ImageSource.gallery,
-                    );
-                  },
-                ),
+                      onTap: () {
+                        Navigator.pop(
+                          sheetContext,
+                          AppPhotoSource.google,
+                        );
+                      },
+                    ),
+                  ],
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                    },
-                    child: const Text('Batal'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                      },
+                      child: const Text('Batal'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          )
         );
       },
     );
