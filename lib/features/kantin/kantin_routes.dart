@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/route_names.dart';
@@ -10,48 +9,36 @@ import 'kantin_daftar_page.dart';
 import 'kantin_edit_page.dart';
 import 'kantin_menunggu_page.dart';
 import 'kantin_profil_page.dart';
+import 'admin_lokasi_page.dart';
 
 class KantinRoutes {
   KantinRoutes._();
 
   static Map<String, WidgetBuilder> get routes => {
     // Pendaftaran kantin.
-    AppRoutes.kantinDaftar: (context) =>
-        const KantinDaftarPage(),
+    AppRoutes.kantinDaftar: (context) => const KantinDaftarPage(),
 
-    AppRoutes.kantinMenunggu: (context) =>
-        const KantinMenungguPage(),
+    AppRoutes.kantinMenunggu: (context) => const KantinMenungguPage(),
 
     // Dashboard penjual.
-    AppRoutes.kantinDashboard: (context) =>
-        const KantinDashboardPage(),
+    AppRoutes.kantinDashboard: (context) => const KantinDashboardPage(),
 
-    AppRoutes.kantinProfil: (context) =>
-        const KantinProfilPage(),
+    AppRoutes.kantinProfil: (context) => const KantinProfilPage(),
 
-    AppRoutes.kantinProfilEdit: (context) =>
-        const KantinEditPage(),
+    AppRoutes.kantinProfilEdit: (context) => const KantinEditPage(),
 
     // Dashboard admin.
-    AppRoutes.adminDashboard: (context) =>
-        const AdminDashboardPage(),
+    AppRoutes.adminDashboard: (context) => const AdminDashboardPage(),
 
     // Daftar pengajuan asli.
     AppRoutes.adminPengajuan: (context) =>
-        const AdminKantinOverviewPage(
-          type: AdminOverviewType.pengajuan,
-        ),
+        const AdminKantinOverviewPage(type: AdminOverviewType.pengajuan),
 
     // Daftar kantin terdaftar.
     AppRoutes.adminKantin: (context) =>
-        const AdminKantinOverviewPage(
-          type: AdminOverviewType.kantin,
-        ),
+        const AdminKantinOverviewPage(type: AdminOverviewType.kantin),
 
-    // Daftar zona dan slot.
-    AppRoutes.adminLokasi: (context) =>
-        const AdminKantinOverviewPage(
-          type: AdminOverviewType.lokasi,
-        ),
+    // Manajemen zona dan slot kantin.
+    AppRoutes.adminLokasi: (context) => const AdminLokasiPage(),
   };
 }
