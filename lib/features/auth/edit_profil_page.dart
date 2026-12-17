@@ -573,38 +573,67 @@ class _EditProfilPageState
         return 'Belum ditentukan';
     }
   }
-
+  
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_isSaving && !_isProcessingImage,
+
       child: Scaffold(
         appBar: AppHeader(
           title: const Text('Edit Profil'),
-          automaticallyImplyLeading: !_isSaving && !_isProcessingImage,
+
+          automaticallyImplyLeading:
+              !_isSaving && !_isProcessingImage,
         ),
 
-        body: AppBackground(
-          variant: AppBackgroundVariant.abstractOverlay,
-          overlayColor: AppTheme.primary,
-          overlayOpacity: 0.12,
+        body: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.hardEdge,
 
-          child: SafeArea(
-            child: _isLoading
-                ? const AppLoading(
-                    message: 'Menyiapkan profilmu...',
-                  )
-                : _errorMessage != null
-                    ? _buildError()
-                    : _profile == null
-                        ? AppErrorState(
-                            title: 'Profil Tidak Tersedia',
-                            message:
-                                'Informasi profil belum tersedia.',
-                            onRetry: _loadProfile,
-                          )
-                        : _buildForm(),
-          ),
+          children: [
+            // Background tetap seperti HomePage.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+
+              height: MediaQuery.sizeOf(context).height,
+
+              child: const IgnorePointer(
+                child: AppBackground(
+                  variant:
+                      AppBackgroundVariant.abstractOverlay,
+
+                  overlayColor: AppTheme.primary,
+                  overlayOpacity: 0.12,
+
+                  child: SizedBox.shrink(),
+                ),
+              ),
+            ),
+
+            // Konten menyesuaikan ukuran keyboard.
+            SafeArea(
+              child: _isLoading
+                  ? const AppLoading(
+                      message: 'Menyiapkan profilmu...',
+                    )
+                  : _errorMessage != null
+                      ? _buildError()
+                      : _profile == null
+                          ? AppErrorState(
+                              title:
+                                  'Profil Tidak Tersedia',
+
+                              message:
+                                  'Informasi profil belum tersedia.',
+
+                              onRetry: _loadProfile,
+                            )
+                          : _buildForm(),
+            ),
+          ],
         ),
       ),
     );

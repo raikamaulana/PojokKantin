@@ -4,6 +4,7 @@ import 'core/auth_session_listener.dart';
 import 'package:flutter/foundation.dart';
 import 'features/auth/splash_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/route_names.dart';
 import 'core/routes.dart';
@@ -12,6 +13,24 @@ import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.edgeToEdge,
+  );
+
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      systemNavigationBarColor: Colors.white,
+
+      systemNavigationBarDividerColor:
+          Colors.transparent,
+
+      systemNavigationBarIconBrightness:
+          Brightness.dark,
+
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
 
   // Simpan URL callback sebelum SDK memprosesnya.
   if (kIsWeb) {

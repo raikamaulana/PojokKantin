@@ -15,12 +15,9 @@ enum AppBackgroundVariant {
 
 class AppBackground extends StatelessWidget {
   final Widget child;
-
   final AppBackgroundVariant variant;
-
   final Color? backgroundColor;
   final Gradient? gradient;
-
   final Color overlayColor;
   final double overlayOpacity;
 
@@ -46,7 +43,6 @@ class AppBackground extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: backgroundColor ?? AppTheme.warmCream,
-
         gradient: useGradient
             ? gradient ?? AppGradients.pageBackground
             : null,
@@ -92,8 +88,10 @@ class AppBackground extends StatelessWidget {
                       image: const AssetImage(
                         AppAssets.foodPatternLight,
                       ),
+
                       repeat: ImageRepeat.repeat,
                       scale: 4,
+
                       colorFilter: ColorFilter.mode(
                         overlayColor.withValues(
                           alpha: _opacity,
