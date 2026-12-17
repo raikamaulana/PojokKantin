@@ -13,6 +13,7 @@ import '../../core/notifiers/profile_notifier.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/kantin_seller_service.dart';
+import '../../core/services/kantin_profile_service.dart';
 import '../../core/theme.dart';
 import '../../shared/app_background.dart';
 import '../../shared/app_decorated_card.dart';
@@ -49,6 +50,7 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ProfileNotifier.revision.addListener(_refresh);
+    KantinProfileService.revision.addListener(_refresh);
     _auth = AuthService.authStateChanges.listen((_) {
       if (mounted && !_sameUser) {
         _request++;
@@ -77,6 +79,7 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
     _timer?.cancel();
     _auth?.cancel();
     ProfileNotifier.revision.removeListener(_refresh);
+    KantinProfileService.revision.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -307,9 +310,9 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
                               _shortcut(
                                 Icons.storefront_outlined,
                                 'Profil Kantin',
-                                'Integrasi profil pada Fase 6.7',
+                                'Lihat dan kelola informasi kantin',
                                 AppRoutes.kantinProfil,
-                                enabled: false,
+                                enabled: true,
                               ),
                               const SizedBox(height: 12),
                               OutlinedButton(
