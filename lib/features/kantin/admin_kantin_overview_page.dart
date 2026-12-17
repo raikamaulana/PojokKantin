@@ -26,7 +26,8 @@ class AdminKantinOverviewPage extends StatefulWidget {
   const AdminKantinOverviewPage({super.key, required this.type});
 
   @override
-  State<AdminKantinOverviewPage> createState() => _AdminKantinOverviewPageState();
+  State<AdminKantinOverviewPage> createState() =>
+      _AdminKantinOverviewPageState();
 }
 
 class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
@@ -47,9 +48,12 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
     AdminOverviewType.lokasi => 'Kelola Lokasi Kantin',
   };
   String get _notice => switch (widget.type) {
-    AdminOverviewType.pengajuan => 'Daftar pengajuan asli. Persetujuan dan penolakan tersedia pada Fase 6.5.',
-    AdminOverviewType.kantin => 'Daftar kantin terdaftar. Pengelolaan status tersedia pada Fase 6.8.',
-    AdminOverviewType.lokasi => 'Daftar zona dan slot asli. Tambah dan ubah lokasi tersedia pada Fase 6.3.',
+    AdminOverviewType.pengajuan =>
+      'Daftar pengajuan asli. Persetujuan dan penolakan tersedia pada Fase 6.5.',
+    AdminOverviewType.kantin =>
+      'Daftar kantin terdaftar. Pengelolaan status tersedia pada Fase 6.8.',
+    AdminOverviewType.lokasi =>
+      'Daftar zona dan slot asli. Tambah dan ubah lokasi tersedia pada Fase 6.3.',
   };
 
   @override
@@ -74,7 +78,10 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
     try {
       final profile = await AuthService.getCurrentProfile();
       if (!mounted || requestId != _requestId) return;
-      if (userId == null || profile['id'] != userId || profile['role'] != 'admin' || AuthService.currentUser?.id != userId) {
+      if (userId == null ||
+          profile['id'] != userId ||
+          profile['role'] != 'admin' ||
+          AuthService.currentUser?.id != userId) {
         throw StateError('Akses admin tidak tersedia.');
       }
       final List<KantinModel> kantins;
@@ -86,12 +93,21 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
         kantins = [];
       } else {
         final all = await KantinService.getAdminKantins();
-        kantins = all.where((k) => _isPending ? k.status == KantinRegistrationStatus.pending : (k.isApproved || k.status == KantinRegistrationStatus.suspended)).toList();
+        kantins = all
+            .where(
+              (k) => _isPending
+                  ? k.status == KantinRegistrationStatus.pending
+                  : (k.isApproved ||
+                        k.status == KantinRegistrationStatus.suspended),
+            )
+            .toList();
         zones = [];
         slots = [];
       }
       if (!mounted || requestId != _requestId) return;
-      if (AuthService.currentUser?.id != userId) throw StateError('Session pengguna berubah.');
+      if (AuthService.currentUser?.id != userId) {
+        throw StateError('Session pengguna berubah.');
+      }
       setState(() {
         _kantins = kantins;
         _zones = zones;
@@ -116,16 +132,32 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppHeader(title: Text(_title), actions: [
-      IconButton(tooltip: 'Muat ulang', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
-    ]),
+    appBar: AppHeader(
+      title: Text(_title),
+      actions: [
+        IconButton(
+          tooltip: 'Muat ulang',
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
     drawer: const AppDrawer(),
     body: AppBackground(
       variant: AppBackgroundVariant.abstractOverlay,
       overlayOpacity: 0.10,
       child: SafeArea(
         child: !_loaded
-            ? (_loading ? const AppLoading() : Center(child: SingleChildScrollView(child: AppErrorState(message: _error ?? 'Data belum tersedia.', onRetry: _load))))
+            ? (_loading
+                  ? const AppLoading()
+                  : Center(
+                      child: SingleChildScrollView(
+                        child: AppErrorState(
+                          message: _error ?? 'Data belum tersedia.',
+                          onRetry: _load,
+                        ),
+                      ),
+                    ))
             : RefreshIndicator(
                 onRefresh: _load,
                 child: SingleChildScrollView(
@@ -140,15 +172,28 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
                           AppDecoratedCard(
                             showBorder: true,
                             padding: const EdgeInsets.all(14),
-                            child: Row(children: [
-                              const Icon(Icons.info_outline, color: AppTheme.primary),
-                              const SizedBox(width: 10),
-                              Expanded(child: Text(_notice, style: AppTypography.description)),
-                            ]),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.info_outline,
+                                  color: AppTheme.primary,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _notice,
+                                    style: AppTypography.description,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 16),
                           if (_loading) const LinearProgressIndicator(),
-                          if (_isLocation) ..._locationCards() else ..._kantinCards(),
+                          if (_isLocation)
+                            ..._locationCards()
+                          else
+                            ..._kantinCards(),
                         ],
                       ),
                     ),
@@ -161,31 +206,80 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
 
   List<Widget> _kantinCards() {
     if (_kantins.isEmpty) {
-      return [AppEmptyState(icon: Icons.storefront_outlined, title: _isPending ? 'Belum Ada Pengajuan' : 'Belum Ada Kantin Terdaftar', description: _isPending ? 'Pengajuan baru akan muncul di sini.' : 'Kantin yang disetujui akan muncul di sini.')];
+      return [
+        AppEmptyState(
+          icon: Icons.storefront_outlined,
+          title: _isPending
+              ? 'Belum Ada Pengajuan'
+              : 'Belum Ada Kantin Terdaftar',
+          description: _isPending
+              ? 'Pengajuan baru akan muncul di sini.'
+              : 'Kantin yang disetujui akan muncul di sini.',
+        ),
+      ];
     }
     return [
-      Text('${_kantins.length} ${_isPending ? 'pengajuan menunggu' : 'kantin terdaftar'}', style: AppTypography.sectionTitle),
+      Text(
+        '${_kantins.length} ${_isPending ? 'pengajuan menunggu' : 'kantin terdaftar'}',
+        style: AppTypography.sectionTitle,
+      ),
       const SizedBox(height: 12),
       for (final k in _kantins) ...[
         AppDecoratedCard(
           showBorder: true,
           padding: const EdgeInsets.all(12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: AppNetworkImage(path: k.imageUrl, type: AppImageType.kantin, width: 80, height: 80)),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(k.nama, style: AppTypography.cardTitle),
-              const SizedBox(height: 4),
-              Text(k.lokasi, style: AppTypography.caption.copyWith(color: AppTheme.textSecondary)),
-              Text('${k.jamOperasional} WIB', style: AppTypography.caption.copyWith(color: AppTheme.textSecondary)),
-              const SizedBox(height: 6),
-              _tag(k.status.label, k.isApproved ? AppTheme.success : AppTheme.primary),
-              if (k.isApproved) ...[
-                const SizedBox(height: 4),
-                Text(k.operationalLabel, style: AppTypography.caption.copyWith(color: k.isOperationallyOpen ? AppTheme.success : AppTheme.textSecondary)),
-              ],
-            ])),
-          ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AppNetworkImage(
+                  path: k.imageUrl,
+                  type: AppImageType.kantin,
+                  width: 80,
+                  height: 80,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(k.nama, style: AppTypography.cardTitle),
+                    const SizedBox(height: 4),
+                    Text(
+                      k.lokasi,
+                      style: AppTypography.caption.copyWith(
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      '${k.jamOperasional} WIB',
+                      style: AppTypography.caption.copyWith(
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _tag(
+                      k.status.label,
+                      k.isApproved ? AppTheme.success : AppTheme.primary,
+                    ),
+                    if (k.isApproved) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        k.operationalLabel,
+                        style: AppTypography.caption.copyWith(
+                          color: k.isOperationallyOpen
+                              ? AppTheme.success
+                              : AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
       ],
@@ -193,40 +287,87 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
   }
 
   List<Widget> _locationCards() {
-    if (_zones.isEmpty) return [const AppEmptyState(icon: Icons.map_outlined, title: 'Belum Ada Zona', description: 'Zona lokasi kantin akan ditampilkan di sini.')];
+    if (_zones.isEmpty) {
+      return [
+        const AppEmptyState(
+          icon: Icons.map_outlined,
+          title: 'Belum Ada Zona',
+          description: 'Zona lokasi kantin akan ditampilkan di sini.',
+        ),
+      ];
+    }
     return [
-      Text('${_zones.length} zona • ${_slots.length} slot', style: AppTypography.sectionTitle),
+      Text(
+        '${_zones.length} zona • ${_slots.length} slot',
+        style: AppTypography.sectionTitle,
+      ),
       const SizedBox(height: 12),
       for (final zone in _zones) ...[
         AppDecoratedCard(
           showBorder: true,
           padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(zone.nama, style: AppTypography.cardTitle)),
-              _tag(zone.isActive ? 'Aktif' : 'Nonaktif', zone.isActive ? AppTheme.success : AppTheme.textSecondary),
-            ]),
-            if (zone.deskripsi?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 4),
-              Text(zone.deskripsi!, style: AppTypography.description),
-            ],
-            const SizedBox(height: 12),
-            if (!_slots.any((s) => s.zoneId == zone.id))
-              const Text('Belum ada slot.', style: AppTypography.description)
-            else
-              for (final slot in (_slots.where((s) => s.zoneId == zone.id).toList()..sort((a, b) => a.nomor.compareTo(b.nomor)))) ...[
-                const Divider(),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.location_on_outlined, size: 20, color: AppTheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Slot No. ${slot.nomor}', style: AppTypography.cardTitle),
-                    if (slot.namaKantin != null) Text(slot.namaKantin!, style: AppTypography.caption),
-                    Text(slot.status.label, style: AppTypography.caption.copyWith(color: _slotColor(slot.status))),
-                  ])),
-                ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(zone.nama, style: AppTypography.cardTitle),
+                  ),
+                  _tag(
+                    zone.isActive ? 'Aktif' : 'Nonaktif',
+                    zone.isActive ? AppTheme.success : AppTheme.textSecondary,
+                  ),
+                ],
+              ),
+              if (zone.deskripsi?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 4),
+                Text(zone.deskripsi!, style: AppTypography.description),
               ],
-          ]),
+              const SizedBox(height: 12),
+              if (!_slots.any((s) => s.zoneId == zone.id))
+                const Text('Belum ada slot.', style: AppTypography.description)
+              else
+                for (final slot
+                    in (_slots.where((s) => s.zoneId == zone.id).toList()
+                      ..sort((a, b) => a.nomor.compareTo(b.nomor)))) ...[
+                  const Divider(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 20,
+                        color: AppTheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Slot No. ${slot.nomor}',
+                              style: AppTypography.cardTitle,
+                            ),
+                            if (slot.namaKantin != null)
+                              Text(
+                                slot.namaKantin!,
+                                style: AppTypography.caption,
+                              ),
+                            Text(
+                              slot.status.label,
+                              style: AppTypography.caption.copyWith(
+                                color: _slotColor(slot.status),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
       ],
@@ -243,7 +384,10 @@ class _AdminKantinOverviewPageState extends State<AdminKantinOverviewPage> {
 
   Widget _tag(String label, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Text(label, style: AppTypography.caption.copyWith(color: color)),
   );
 }

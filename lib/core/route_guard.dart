@@ -21,6 +21,8 @@ class RouteGuard {
     AppRoutes.checkout,
     AppRoutes.pesanan,
     AppRoutes.pesananDetail,
+    AppRoutes.kantinHistory,
+    AppRoutes.kantinStatusRequests,
   };
 
   // Halaman pengajuan kantin khusus role user.
@@ -49,6 +51,8 @@ class RouteGuard {
     AppRoutes.adminPengajuanDetail,
     AppRoutes.adminKantin,
     AppRoutes.adminLokasi,
+    AppRoutes.adminKantinDetail,
+    AppRoutes.adminStatusRequests,
   };
 
   // Halaman profil bersama.

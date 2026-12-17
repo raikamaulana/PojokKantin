@@ -14,13 +14,17 @@ class AppRoutes {
   // Dandy — Kantin & Admin
   static const String kantinDaftar = '/kantin/daftar';
   static const String kantinMenunggu = '/kantin/menunggu';
+  static const String kantinHistory = '/kantin/history';
   static const String kantinDashboard = '/kantin/dashboard';
   static const String kantinProfil = '/kantin/profil';
   static const String kantinProfilEdit = '/kantin/profil/edit';
+  static const String kantinStatusRequests = '/kantin/status-requests';
+  static const String adminStatusRequests = '/admin/status-requests';
   static const String adminDashboard = '/admin/dashboard';
   static const String adminPengajuan = '/admin/pengajuan';
   static const String adminPengajuanDetail = '/admin/pengajuan/detail';
   static const String adminKantin = '/admin/kantin';
+  static const String adminKantinDetail = '/admin/kantin/detail';
   static const String adminLokasi = '/admin/lokasi';
 
   // Raika — Menu & Beranda

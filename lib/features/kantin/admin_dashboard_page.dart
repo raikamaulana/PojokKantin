@@ -14,6 +14,7 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/kantin_service.dart';
 import '../../core/services/profile_service.dart';
 import '../../core/services/kantin_location_service.dart';
+import '../../core/services/kantin_management_service.dart';
 import '../../core/theme.dart';
 import '../../core/services/kantin_review_service.dart';
 import '../../shared/app_background.dart';
@@ -45,6 +46,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     ProfileNotifier.revision.addListener(_onProfileChanged);
     KantinLocationService.revision.addListener(_onProfileChanged);
     KantinReviewService.revision.addListener(_onProfileChanged);
+    KantinManagementService.revision.addListener(_onProfileChanged);
     _load();
   }
 
@@ -53,6 +55,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     ProfileNotifier.revision.removeListener(_onProfileChanged);
     KantinLocationService.revision.removeListener(_onProfileChanged);
     KantinReviewService.revision.removeListener(_onProfileChanged);
+    KantinManagementService.revision.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -174,6 +177,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                               title: 'Kelola Lokasi Kantin',
                               subtitle: 'Lihat zona dan slot kantin',
                               route: AppRoutes.adminLokasi,
+                            ),
+                            const SizedBox(height: 12),
+                            _shortcut(
+                              icon: Icons.assignment_outlined,
+                              title: 'Permintaan Perubahan Status',
+                              subtitle: 'Kelola permintaan perubahan status kantin',
+                              route: AppRoutes.adminStatusRequests,
                             ),
                             const SizedBox(height: 16),
                           ],

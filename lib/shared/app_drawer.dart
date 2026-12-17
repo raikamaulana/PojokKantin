@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/route_guard.dart';
@@ -17,10 +16,7 @@ class AppDrawer extends StatefulWidget {
   // Data dummy ini tidak digunakan lagi.
   final AppUser? user;
 
-  const AppDrawer({
-    super.key,
-    this.user,
-  });
+  const AppDrawer({super.key, this.user});
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -35,9 +31,7 @@ class _AppDrawerState extends State<AppDrawer> {
   @override
   void initState() {
     super.initState();
-    ProfileNotifier.revision.addListener(
-      _onProfileChanged,
-    );
+    ProfileNotifier.revision.addListener(_onProfileChanged);
     _loadProfile();
   }
 
@@ -48,14 +42,12 @@ class _AppDrawerState extends State<AppDrawer> {
 
   @override
   void dispose() {
-    ProfileNotifier.revision.removeListener(
-      _onProfileChanged,
-    );
+    ProfileNotifier.revision.removeListener(_onProfileChanged);
     super.dispose();
   }
 
   int _profileRequestId = 0;
-  
+
   Future<void> _loadProfile() async {
     final requestId = ++_profileRequestId;
     final userId = AuthService.currentUser?.id;
@@ -67,28 +59,23 @@ class _AppDrawerState extends State<AppDrawer> {
     });
 
     try {
-      final profile =
-          await AuthService.getCurrentProfile();
+      final profile = await AuthService.getCurrentProfile();
 
-      if (!mounted ||
-          requestId != _profileRequestId) {
+      if (!mounted || requestId != _profileRequestId) {
         return;
       }
 
       if (userId == null ||
           AuthService.currentUser?.id != userId ||
           profile['id'] != userId) {
-        throw StateError(
-          'Session pengguna telah berubah.',
-        );
+        throw StateError('Session pengguna telah berubah.');
       }
 
       setState(() {
         _profile = profile;
       });
     } catch (_) {
-      if (!mounted ||
-          requestId != _profileRequestId) {
+      if (!mounted || requestId != _profileRequestId) {
         return;
       }
 
@@ -96,8 +83,7 @@ class _AppDrawerState extends State<AppDrawer> {
         _errorMessage = 'Gagal memuat profil.';
       });
     } finally {
-      if (mounted &&
-          requestId == _profileRequestId) {
+      if (mounted && requestId == _profileRequestId) {
         setState(() {
           _isLoading = false;
         });
@@ -105,14 +91,10 @@ class _AppDrawerState extends State<AppDrawer> {
     }
   }
 
-  void _navigate(
-    BuildContext context,
-    String routeName,
-  ) {
+  void _navigate(BuildContext context, String routeName) {
     final navigator = Navigator.of(context);
 
-    final currentRoute =
-        ModalRoute.of(context)?.settings.name;
+    final currentRoute = ModalRoute.of(context)?.settings.name;
 
     navigator.pop();
 
@@ -122,20 +104,14 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   // Berpindah mode tanpa logout akun.
-  void _switchMode(
-    BuildContext context,
-    String destination,
-  ) {
+  void _switchMode(BuildContext context, String destination) {
     final navigator = Navigator.of(context);
 
     // Tutup Drawer.
     navigator.pop();
 
     // Bersihkan riwayat halaman mode sebelumnya.
-    navigator.pushNamedAndRemoveUntil(
-      destination,
-      (route) => false,
-    );
+    navigator.pushNamedAndRemoveUntil(destination, (route) => false);
   }
 
   @override
@@ -147,18 +123,16 @@ class _AppDrawerState extends State<AppDrawer> {
     final isAdmin = role == 'admin';
 
     // Ambil nama route halaman yang sedang dibuka.
-    final currentRoute =
-        ModalRoute.of(context)?.settings.name;
+    final currentRoute = ModalRoute.of(context)?.settings.name;
 
     // Penjual sedang berada di panel kantin.
-    final isSellerMode = isSeller &&
-        RouteGuard.sellerRoutes.contains(currentRoute);
+    final isSellerMode =
+        isSeller && RouteGuard.sellerRoutes.contains(currentRoute);
 
     // User selalu menggunakan mode pembeli.
     // Penjual dapat menggunakan mode pembeli
     // selama tidak berada di panel kantin.
-    final isBuyerMode =
-        isBuyer || (isSeller && !isSellerMode);
+    final isBuyerMode = isBuyer || (isSeller && !isSellerMode);
 
     return Drawer(
       backgroundColor: Colors.white,
@@ -168,13 +142,9 @@ class _AppDrawerState extends State<AppDrawer> {
 
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
+                ? const Center(child: CircularProgressIndicator())
                 : ListView(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     children: [
                       if (_errorMessage != null) ...[
                         Padding(
@@ -187,18 +157,13 @@ class _AppDrawerState extends State<AppDrawer> {
                         ),
                       ],
 
-                      if (isBuyer ||
-                          isSeller ||
-                          isAdmin)
+                      if (isBuyer || isSeller || isAdmin)
                         _menuTile(
                           icon: Icons.person_outline_rounded,
                           title: 'Profil Saya',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.profil,
-                          ),
+                          onTap: () => _navigate(context, AppRoutes.profil),
                         ),
-                      
+
                       // Mode pembeli.
                       if (isBuyerMode) ...[
                         _sectionLabel('BERANDA'),
@@ -206,43 +171,49 @@ class _AppDrawerState extends State<AppDrawer> {
                         _menuTile(
                           icon: Icons.home_outlined,
                           title: 'Beranda Utama',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.home,
-                          ),
+                          onTap: () => _navigate(context, AppRoutes.home),
                         ),
 
                         _menuTile(
                           icon: Icons.receipt_long_outlined,
                           title: 'Pesanan Saya',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.pesanan,
-                          ),
+                          onTap: () => _navigate(context, AppRoutes.pesanan),
                         ),
 
                         _menuTile(
                           icon: Icons.shopping_cart_outlined,
                           title: 'Keranjang',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.keranjang,
-                          ),
+                          onTap: () => _navigate(context, AppRoutes.keranjang),
                         ),
 
                         _sectionLabel('LAYANAN KANTIN'),
+
+                        if (isBuyer) ...[
+                          _menuTile(
+                            icon: Icons.history_rounded,
+                            title: 'Riwayat Permintaan',
+                            onTap: () => _navigate(
+                              context,
+                              AppRoutes.kantinStatusRequests,
+                            ),
+                          ),
+                          _menuTile(
+                            icon: Icons.history_rounded,
+                            title: 'Riwayat Kantin',
+                            subtitle: 'Kantin yang pernah kamu kelola',
+                            onTap: () =>
+                                _navigate(context, AppRoutes.kantinHistory),
+                          ),
+                        ],
 
                         // Hanya user yang dapat mengajukan kantin.
                         if (isBuyer)
                           _menuTile(
                             icon: Icons.storefront_outlined,
                             title: 'Daftar Jadi Penjual',
-                            subtitle:
-                                'Mulai berjualan di Pojok Kantin',
-                            onTap: () => _navigate(
-                              context,
-                              AppRoutes.kantinDaftar,
-                            ),
+                            subtitle: 'Mulai berjualan di Pojok Kantin',
+                            onTap: () =>
+                                _navigate(context, AppRoutes.kantinDaftar),
                           ),
 
                         // Penjual dapat masuk ke panel kantin.
@@ -251,10 +222,8 @@ class _AppDrawerState extends State<AppDrawer> {
                             icon: Icons.dashboard_outlined,
                             title: 'Masuk Panel Penjual',
                             subtitle: 'Kelola kantin dan pesanan',
-                            onTap: () => _switchMode(
-                              context,
-                              AppRoutes.kantinDashboard,
-                            ),
+                            onTap: () =>
+                                _switchMode(context, AppRoutes.kantinDashboard),
                           ),
                       ],
 
@@ -265,37 +234,47 @@ class _AppDrawerState extends State<AppDrawer> {
                         _menuTile(
                           icon: Icons.dashboard_outlined,
                           title: 'Dashboard Kantin',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.kantinDashboard,
-                          ),
+                          onTap: () =>
+                              _navigate(context, AppRoutes.kantinDashboard),
                         ),
 
                         _menuTile(
                           icon: Icons.restaurant_menu_outlined,
                           title: 'Kelola Menu',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.kantinMenu,
-                          ),
+                          onTap: () => _navigate(context, AppRoutes.kantinMenu),
                         ),
 
                         _menuTile(
                           icon: Icons.receipt_long_outlined,
                           title: 'Pesanan Masuk',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.kantinPesanan,
-                          ),
+                          onTap: () =>
+                              _navigate(context, AppRoutes.kantinPesanan),
                         ),
 
                         _menuTile(
                           icon: Icons.storefront_outlined,
                           title: 'Profil Kantin',
+                          onTap: () =>
+                              _navigate(context, AppRoutes.kantinProfil),
+                        ),
+
+                        const Divider(),
+
+                        _sectionLabel('LAYANAN ADMINISTRASI'),
+
+                        _menuTile(
+                          icon: Icons.assignment_outlined,
+                          title: 'Riwayat Permintaan',
                           onTap: () => _navigate(
                             context,
-                            AppRoutes.kantinProfil,
+                            AppRoutes.kantinStatusRequests,
                           ),
+                        ),
+                        _menuTile(
+                          icon: Icons.history_rounded,
+                          title: 'Riwayat Kantin',
+                          onTap: () =>
+                              _navigate(context, AppRoutes.kantinHistory),
                         ),
 
                         const Divider(),
@@ -304,10 +283,7 @@ class _AppDrawerState extends State<AppDrawer> {
                           icon: Icons.arrow_back_rounded,
                           title: 'Kembali ke Beranda',
                           subtitle: 'Beralih ke mode pembeli',
-                          onTap: () => _switchMode(
-                            context,
-                            AppRoutes.home,
-                          ),
+                          onTap: () => _switchMode(context, AppRoutes.home),
                         ),
                       ],
                       // Menu admin.
@@ -320,36 +296,33 @@ class _AppDrawerState extends State<AppDrawer> {
                             if (currentRoute == AppRoutes.adminDashboard) {
                               Navigator.pop(context);
                             } else {
-                              _switchMode(
-                                context,
-                                AppRoutes.adminDashboard,
-                              );
+                              _switchMode(context, AppRoutes.adminDashboard);
                             }
                           },
                         ),
                         _menuTile(
                           icon: Icons.fact_check_outlined,
                           title: 'Pengajuan Kantin',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.adminPengajuan,
-                          ),
+                          onTap: () =>
+                              _navigate(context, AppRoutes.adminPengajuan),
+                        ),
+                        _menuTile(
+                          icon: Icons.assignment_outlined,
+                          title: 'Permintaan Perubahan Status',
+                          onTap: () =>
+                              _navigate(context, AppRoutes.adminStatusRequests),
                         ),
                         _menuTile(
                           icon: Icons.storefront_outlined,
                           title: 'Daftar Kantin',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.adminKantin,
-                          ),
+                          onTap: () =>
+                              _navigate(context, AppRoutes.adminKantin),
                         ),
                         _menuTile(
                           icon: Icons.map_outlined,
                           title: 'Kelola Lokasi Kantin',
-                          onTap: () => _navigate(
-                            context,
-                            AppRoutes.adminLokasi,
-                          ),
+                          onTap: () =>
+                              _navigate(context, AppRoutes.adminLokasi),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -359,9 +332,7 @@ class _AppDrawerState extends State<AppDrawer> {
                         title: 'Keluar Akun',
                         isLogout: true,
                         onTap: () {
-                          LogoutHelper.confirmAndLogout(
-                            context,
-                          );
+                          LogoutHelper.confirmAndLogout(context);
                         },
                       ),
                     ],
@@ -372,11 +343,7 @@ class _AppDrawerState extends State<AppDrawer> {
             width: double.infinity,
 
             decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: AppTheme.divider,
-                ),
-              ),
+              border: Border(top: BorderSide(color: AppTheme.divider)),
             ),
 
             child: SafeArea(
@@ -385,18 +352,13 @@ class _AppDrawerState extends State<AppDrawer> {
               right: false,
 
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  20, 12, 20, 20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
 
                 child: const Text(
                   'Pojok Kantin v1.0.0',
                   textAlign: TextAlign.center,
 
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFFAAAAAA),
-                  ),
+                  style: TextStyle(fontSize: 11, color: Color(0xFFAAAAAA)),
                 ),
               ),
             ),
@@ -409,28 +371,22 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget _buildHeader() {
     final nama = _profile?['nama'] as String? ?? '';
     final email =
-        _profile?['email'] as String? ??
-        AuthService.currentUser?.email ??
-        '';
+        _profile?['email'] as String? ?? AuthService.currentUser?.email ?? '';
     final identitas = _profile?['identitas'] as String?;
     final role = _profile?['role'] as String?;
     final imagePath = _profile?['image_url'] as String?;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        16, 12, 12, 20,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 20),
       color: AppTheme.primary,
       child: SafeArea(
         bottom: false,
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Column(
                   mainAxisSize: MainAxisSize.min,
@@ -458,10 +414,7 @@ class _AppDrawerState extends State<AppDrawer> {
                   onPressed: () {
                     Navigator.pop(context);
                   },
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white,
-                  ),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
                   tooltip: 'Tutup menu',
                 ),
               ],
@@ -484,13 +437,10 @@ class _AppDrawerState extends State<AppDrawer> {
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        nama.isEmpty
-                            ? 'Pengguna'
-                            : nama,
+                        nama.isEmpty ? 'Pengguna' : nama,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -518,17 +468,12 @@ class _AppDrawerState extends State<AppDrawer> {
                         spacing: 6,
                         runSpacing: 4,
                         children: [
-                          if (identitas != null &&
-                              identitas.isNotEmpty)
-                            _profileBadge(
-                              _capitalize(identitas),
-                            ),
+                          if (identitas != null && identitas.isNotEmpty)
+                            _profileBadge(_capitalize(identitas)),
 
-                          if (role == 'penjual')
-                            _profileBadge('Penjual'),
+                          if (role == 'penjual') _profileBadge('Penjual'),
 
-                          if (role == 'admin')
-                            _profileBadge('Admin'),
+                          if (role == 'admin') _profileBadge('Admin'),
                         ],
                       ),
                     ],
@@ -549,87 +494,94 @@ class _AppDrawerState extends State<AppDrawer> {
     required VoidCallback onTap,
     bool isLogout = false,
   }) {
-    final color = isLogout
-        ? AppTheme.accent
-        : AppTheme.primary;
+    final color = isLogout ? AppTheme.accent : AppTheme.primary;
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 5,
-      ),
+    return InkWell(
+      onTap: onTap,
 
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: AppTheme.tint,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          icon,
-          color: color,
-          size: 22,
-        ),
-      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
 
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: isLogout
-              ? AppTheme.accent
-              : AppTheme.textPrimary,
-        ),
-      ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
 
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppTheme.textSecondary,
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+
+              decoration: BoxDecoration(
+                color: AppTheme.tint,
+                borderRadius: BorderRadius.circular(12),
+              ),
+
+              child: Icon(icon, color: color, size: 22),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isLogout ? AppTheme.accent : AppTheme.textPrimary,
+                    ),
+                  ),
+
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
 
-      trailing: isLogout
-          ? null
-          : const Icon(
-              Icons.chevron_right_rounded,
-              color: AppTheme.textSecondary,
-              size: 20,
-            ),
+            if (!isLogout) ...[
+              const SizedBox(width: 8),
 
-      onTap: onTap,
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textSecondary,
+                size: 20,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
   Widget _sectionLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        16, 16, 16, 6,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Text(
         label,
-        style: Theme.of(context)
-            .textTheme.labelSmall
-            ?.copyWith(
-              color: AppTheme.primary,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
-            ),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppTheme.primary,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.8,
+        ),
       ),
     );
   }
 
   Widget _profileBadge(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(20),
@@ -648,7 +600,6 @@ class _AppDrawerState extends State<AppDrawer> {
   String _capitalize(String value) {
     if (value.isEmpty) return value;
 
-    return value[0].toUpperCase() +
-        value.substring(1);
+    return value[0].toUpperCase() + value.substring(1);
   }
 }

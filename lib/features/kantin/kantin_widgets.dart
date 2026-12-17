@@ -63,8 +63,9 @@ class KantinInfoRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: t.textTheme.bodySmall
-                      ?.copyWith(color: const Color(0xFF6B5F5F)),
+                  style: t.textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF6B5F5F),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(value, style: t.textTheme.bodyMedium),

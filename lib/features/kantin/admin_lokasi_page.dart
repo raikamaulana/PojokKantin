@@ -288,7 +288,7 @@ class _AdminLokasiPageState extends State<AdminLokasiPage> {
   Future<void> _toggleZone(KantinZone zone) async {
     if (!_canEdit) return;
     if (zone.isActive && _slotsFor(zone).any(_occupied)) {
-      _message('Zona masih memiliki slot terisi atau dicadangkan.');
+      _message('Zona masih memiliki slot terisi atau dibooking.');
       return;
     }
     final active = !zone.isActive;
@@ -309,7 +309,7 @@ class _AdminLokasiPageState extends State<AdminLokasiPage> {
   Future<void> _toggleSlot(KantinSlot slot) async {
     if (!_canEdit) return;
     if (slot.slotActive && _occupied(slot)) {
-      _message('Slot masih ditempati atau dicadangkan.');
+      _message('Slot masih ditempati atau dibooking.');
       return;
     }
     final active = !slot.slotActive;
@@ -612,7 +612,7 @@ class _AdminLokasiPageState extends State<AdminLokasiPage> {
           ] else if (occupied) ...[
             const SizedBox(height: 10),
             const Text(
-              'Zona belum dapat dinonaktifkan karena ada slot terisi atau dicadangkan.',
+              'Zona belum dapat dinonaktifkan karena ada slot terisi atau dibooking.',
               style: AppTypography.caption,
             ),
           ],
@@ -724,7 +724,7 @@ class _AdminLokasiPageState extends State<AdminLokasiPage> {
             if (occupied) ...[
               const SizedBox(height: 12),
               const Text(
-                'Nomor dan status aktif slot yang ditempati atau dicadangkan tidak dapat diubah di sini.',
+                'Nomor dan status aktif slot yang ditempati atau dibooking tidak dapat diubah di sini.',
                 style: AppTypography.description,
               ),
             ],

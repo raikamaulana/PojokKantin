@@ -138,7 +138,7 @@ class _KantinMenungguPageState extends State<KantinMenungguPage> {
     };
     final description = switch (status) {
       KantinRegistrationStatus.pending =>
-        'Pengajuan sedang diperiksa admin. Kamu tetap bisa memesan makanan. Slot pilihanmu sudah dicadangkan.',
+        'Pengajuan sedang diperiksa admin. Kamu tetap bisa memesan makanan. Slot pilihanmu sudah dibooking.',
       KantinRegistrationStatus.approved =>
         'Kembali ke Beranda untuk memuat hak akses penjual terbaru.',
       KantinRegistrationStatus.rejected =>

@@ -51,11 +51,16 @@ class _NotificationPageState extends State<NotificationPage> {
         return;
       }
       // Buka halaman berdasarkan jenis notifikasi.
-      final route = item.isAdminApplication
-          ? AppRoutes.adminPengajuanDetail
-          : item.isOwnerEvent
-          ? AppRoutes.kantinMenunggu
-          : null;
+      final route = switch (item.type) {
+        'kantin_request_admin' => AppRoutes.adminStatusRequests,
+        'kantin_request_owner' => AppRoutes.kantinStatusRequests,
+        _ =>
+          item.isAdminApplication
+              ? AppRoutes.adminPengajuanDetail
+              : item.isOwnerEvent
+              ? AppRoutes.kantinMenunggu
+              : null,
+      };
       if (route != null) {
         await Navigator.pushNamed(context, route, arguments: item.referenceId);
       } else {
