@@ -10,6 +10,7 @@ import '../../core/models/image_config.dart';
 import '../../core/services/image_service.dart';
 import '../../shared/image_picker_sheet.dart';
 import '../../shared/app_text_field.dart';
+import '../../shared/app_header.dart';
 
 class EditProfilPage extends StatefulWidget {
   const EditProfilPage({super.key});
@@ -414,7 +415,7 @@ class _EditProfilPageState
     return PopScope(
       canPop: !_isSaving && !_isProcessingImage,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppHeader(
           title: const Text('Edit Profil'),
           automaticallyImplyLeading: !_isSaving && !_isProcessingImage,
         ),

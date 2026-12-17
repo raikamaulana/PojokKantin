@@ -8,6 +8,8 @@ import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../shared/app_bottom_nav.dart';
 import '../../shared/app_drawer.dart';
+import '../../shared/app_header.dart';
+import '../../core/app_typography.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -63,33 +65,26 @@ class _HomePageState extends State<HomePage> {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-        title: const Column(
+      appBar: AppHeader(
+        patternOpacity: 0.10,
+
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Pojok Kantin',
-              style: TextStyle(
+              style: AppTypography.pageTitle.copyWith(
                 color: Colors.white,
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
               ),
             ),
-            SizedBox(height: 3),
+
+            const SizedBox(height: 3),
+
             Text(
               '— UNSIKA —',
-              style: TextStyle(
+              style: AppTypography.caption.copyWith(
                 color: Colors.white70,
                 fontSize: 10,
                 letterSpacing: 1.5,

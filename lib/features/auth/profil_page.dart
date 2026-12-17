@@ -5,6 +5,7 @@ import '../../core/models/user_profile.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
+import '../../shared/app_header.dart';
 
 class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});
@@ -97,7 +98,7 @@ class _ProfilPageState extends State<ProfilPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppHeader(
         title: const Text('Profil Saya'),
         actions: [
           IconButton(

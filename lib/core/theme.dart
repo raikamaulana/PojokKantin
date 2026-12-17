@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_typography.dart';
 
 class AppTheme {
   AppTheme._();
@@ -12,6 +13,21 @@ class AppTheme {
   static const Color textPrimary = Color(0xFF1F1A1A);
   static const Color textSecondary = Color(0xFF6B5F5F);
   static const Color divider = Color(0xFFE6DEDE);
+
+  // Extended Modern Campus Food palette.
+  static const Color deepMaroon = Color(0xFF590D18);
+  static const Color warmCream = Color(0xFFFFF8F0);
+  static const Color softBlush = Color(0xFFFBE9EB);
+  static const Color peach = Color(0xFFFCE4D6);
+  static const Color sage = Color(0xFFE8F0E5);
+  static const Color warmSand = Color(0xFFF4EBDD);
+  static const Color lavender = Color(0xFFF0EAF8);
+
+  // Functional colors.
+  static const Color success = Color(0xFF298754);
+  static const Color warning = Color(0xFFD99A27);
+  static const Color error = Color(0xFFC93640);
+  static const Color info = Color(0xFF427BB8);
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
@@ -28,9 +44,9 @@ class AppTheme {
       outline: divider,
     );
 
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
-      fontFamily: 'Roboto',
+      fontFamily: AppTypography.bodyFont,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
 
@@ -48,9 +64,9 @@ class AppTheme {
           ),
         ),
         titleTextStyle: TextStyle(
-          fontFamily: 'Roboto',
+          fontFamily: AppTypography.headingFont,
           fontSize: 20,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
       ),
@@ -114,7 +130,11 @@ class AppTheme {
         foregroundColor: Colors.white,
       ),
 
-      dividerColor: divider,
-    );
-  }
+          dividerColor: divider,
+        );
+
+        return theme.copyWith(
+          textTheme: AppTypography.apply(theme.textTheme),
+        );
+      }
 }
