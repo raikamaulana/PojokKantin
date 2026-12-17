@@ -28,9 +28,16 @@ class _KantinMenungguPageState extends State<KantinMenungguPage> {
   bool _loading = true;
   String? _error;
   bool get _sameUser => _owner != null && AuthService.currentUser?.id == _owner;
+  String? _referenceId;
+  bool _initialized = false;
+  bool _canReapply = false;
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is String) _referenceId = args;
     _load();
   }
 
@@ -42,9 +49,24 @@ class _KantinMenungguPageState extends State<KantinMenungguPage> {
     try {
       final rows = await KantinService.getMyKantins();
       if (!mounted || !_sameUser) return;
-      setState(
-        () => _kantin = KantinApplicationService.currentApplication(rows),
-      );
+      final current = KantinApplicationService.currentApplication(rows);
+      final profile = await AuthService.getCurrentProfile();
+      if (!mounted || !_sameUser) return;
+      final matches = rows.where((k) => k.id == _referenceId);
+      final selected = _referenceId == null
+          ? current
+          : (matches.isEmpty ? null : matches.first);
+      setState(() {
+        _kantin = selected;
+        _canReapply =
+            profile['role'] == 'user' &&
+            (selected == null
+                ? _referenceId == null
+                : selected.id == current?.id);
+        if (_referenceId != null && selected == null) {
+          _error = 'Data kantin terkait tidak ditemukan.';
+        }
+      });
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -102,9 +124,10 @@ class _KantinMenungguPageState extends State<KantinMenungguPage> {
     final k = _kantin;
     final status = k?.status;
     final retry =
-        status == KantinRegistrationStatus.rejected ||
-        status == KantinRegistrationStatus.archived ||
-        k == null;
+        _canReapply &&
+        (status == KantinRegistrationStatus.rejected ||
+            status == KantinRegistrationStatus.archived ||
+            k == null);
     final title = switch (status) {
       KantinRegistrationStatus.pending => 'Pengajuan Terkirim',
       KantinRegistrationStatus.approved => 'Pengajuan Disetujui',

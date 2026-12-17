@@ -9,6 +9,7 @@ class AppRoutes {
   static const String registerDataDiri = '/register/data-diri';
   static const String profil = '/profil';
   static const String profilEdit = '/profil/edit';
+  static const String notifications = '/notifications';
 
   // Dandy — Kantin & Admin
   static const String kantinDaftar = '/kantin/daftar';

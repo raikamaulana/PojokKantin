@@ -39,6 +39,7 @@ class RouteGuard {
     AppRoutes.kantinMenuEdit,
     AppRoutes.kantinPesanan,
     AppRoutes.kantinPesananDetail,
+    AppRoutes.kantinMenunggu,
   };
 
   // Halaman khusus admin.
@@ -53,6 +54,7 @@ class RouteGuard {
   static const Set<String> profileRoutes = {
     AppRoutes.profil,
     AppRoutes.profilEdit,
+    AppRoutes.notifications,
   };
 
   static bool canAccess(

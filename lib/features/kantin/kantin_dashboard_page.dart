@@ -6,6 +6,7 @@ import '../../core/utils.dart';
 import '../../shared/app_drawer.dart';
 import '../../shared/status_chip.dart';
 import '../../shared/kantin_bottom_nav.dart';
+import '../../shared/notification_bell.dart';
 import '../../core/theme.dart';
 
 class KantinDashboardPage extends StatelessWidget {
@@ -62,6 +63,9 @@ class KantinDashboardPage extends StatelessWidget {
       drawer: AppDrawer(user: penjual),
 
       appBar: AppBar(
+        actions: const [
+          NotificationBell(),
+        ],
         backgroundColor: AppTheme.primary,
         foregroundColor: Colors.white,
         centerTitle: true,

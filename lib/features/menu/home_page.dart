@@ -21,6 +21,7 @@ import '../../shared/app_empty_state.dart';
 import '../../shared/app_header.dart';
 import '../../shared/app_network_image.dart';
 import '../../shared/app_section_header.dart';
+import '../../shared/notification_bell.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -342,6 +343,9 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppHeader(
+        actions: const [
+          NotificationBell(),
+        ],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,

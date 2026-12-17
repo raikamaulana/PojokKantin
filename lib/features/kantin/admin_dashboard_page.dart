@@ -23,6 +23,7 @@ import '../../shared/app_header.dart';
 import '../../shared/app_loading.dart';
 import '../../shared/app_network_image.dart';
 import '../../shared/app_section_header.dart';
+import '../../shared/notification_bell.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -106,10 +107,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       appBar: AppHeader(
         title: const Text('Dashboard Admin'),
         actions: [
-          IconButton(
-            tooltip: 'Muat ulang dashboard',
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
+          NotificationBell(
+            onReturn: _load,
           ),
         ],
       ),
