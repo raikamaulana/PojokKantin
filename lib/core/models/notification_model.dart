@@ -33,6 +33,17 @@ class NotificationModel {
             : DateTime.parse(json['read_at'] as String),
       );
 
+  // Keep incoming seller orders separate from buyer order updates.
+  bool get isBuyerOrderEvent => const {
+    'order_buyer_processing',
+    'order_buyer_ready',
+    'order_buyer_paid',
+    'order_buyer_completed',
+    'order_buyer_cancelled',
+    'order_buyer_refund_pending',
+    'order_buyer_refunded',
+  }.contains(type);
+
   bool get isUnread => readAt == null;
   bool get isAdminApplication =>
       type == 'kantin_application_new' ||

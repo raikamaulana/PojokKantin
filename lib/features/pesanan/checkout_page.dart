@@ -562,7 +562,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             minLines: 2,
             maxLines: 4,
             decoration: const InputDecoration(
-              hintText: 'Contoh: Ayam geprek tidak pedas, es teh tanpa gula.',
+              hintText: 'Contoh: Makan ditempat/dibungkus, sambelnya lebihin, pedes sedang, dll.',
               filled: true,
               fillColor: Colors.white,
             ),

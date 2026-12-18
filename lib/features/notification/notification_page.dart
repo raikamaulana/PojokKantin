@@ -67,6 +67,8 @@ class _NotificationPageState extends State<NotificationPage> {
         _ =>
           item.isAdminApplication
               ? AppRoutes.adminPengajuanDetail
+              : item.isBuyerOrderEvent
+              ? AppRoutes.pesananDetail
               : item.isOwnerEvent
               ? AppRoutes.kantinMenunggu
               : null,
@@ -205,6 +207,13 @@ class _NotificationPageState extends State<NotificationPage> {
 
   IconData _icon(NotificationModel n) => switch (n.type) {
     'order_created' => Icons.receipt_long_outlined,
+    'order_buyer_processing' => Icons.soup_kitchen_outlined,
+    'order_buyer_ready' => Icons.shopping_bag_outlined,
+    'order_buyer_paid' => Icons.payments_outlined,
+    'order_buyer_completed' => Icons.check_circle_outline,
+    'order_buyer_cancelled' => Icons.cancel_outlined,
+    'order_buyer_refund_pending' => Icons.schedule_rounded,
+    'order_buyer_refunded' => Icons.currency_exchange_rounded,
     'kantin_application_new' ||
     'kantin_application_resubmitted' => Icons.fact_check_outlined,
     'kantin_application_approved' ||
@@ -214,6 +223,26 @@ class _NotificationPageState extends State<NotificationPage> {
     'kantin_archived' => Icons.storefront_outlined,
     _ => Icons.notifications_outlined,
   };
+  Color _iconColor(NotificationModel n) => switch (n.type) {
+    'order_buyer_ready' ||
+    'order_buyer_paid' ||
+    'order_buyer_completed' ||
+    'order_buyer_refunded' => AppTheme.success,
+    'order_buyer_cancelled' => AppTheme.error,
+    'order_buyer_refund_pending' => const Color(0xFF946217),
+    _ => AppTheme.primary,
+  };
+
+  Color _iconBackground(NotificationModel n) => switch (n.type) {
+    'order_buyer_ready' ||
+    'order_buyer_paid' ||
+    'order_buyer_completed' ||
+    'order_buyer_refunded' => AppTheme.sage,
+    'order_buyer_refund_pending' => AppTheme.warmSand,
+    'order_buyer_cancelled' => AppTheme.softBlush,
+    _ => AppTheme.tint,
+  };
+
   Widget _tile(NotificationModel n) => Card(
     margin: const EdgeInsets.only(bottom: 10),
     elevation: 0,
@@ -238,10 +267,10 @@ class _NotificationPageState extends State<NotificationPage> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppTheme.tint,
+                      color: _iconBackground(n),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(_icon(n), color: AppTheme.primary),
+                    child: Icon(_icon(n), color: _iconColor(n)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
