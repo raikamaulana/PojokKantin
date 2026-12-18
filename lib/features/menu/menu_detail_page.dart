@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import '../../core/app_gradients.dart';
 import '../../core/app_typography.dart';
 import '../../core/models/catalog_menu.dart';
+import '../../core/models/cart_model.dart';
 import '../../core/models/image_config.dart';
 import '../../core/models/menu_model.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/cart_service.dart';
 import '../../core/services/menu_catalog_service.dart';
 import '../../core/theme.dart';
 import '../../shared/app_decorated_card.dart';
+import '../../shared/cart_snapshot_builder.dart';
 import '../../shared/app_empty_state.dart';
 import '../../shared/app_error_state.dart';
 import '../../shared/app_header.dart';
@@ -33,6 +36,8 @@ class _MenuDetailPageState extends State<MenuDetailPage>
   CatalogMenu? _item;
   String? _error;
   bool _loading = true;
+  bool _adding = false;
+  int _quantity = 1;
   int _request = 0;
   Timer? _timer;
   StreamSubscription<dynamic>? _auth;
@@ -122,6 +127,217 @@ class _MenuDetailPageState extends State<MenuDetailPage>
     }
   }
 
+  void _message(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openCart() {
+    // Use the same top-level navigation as the bottom navigation bar.
+    // Avoid stacking a second cart when detail was opened from a cart item.
+    if (!mounted || !_same) {
+      return;
+    }
+    unawaited(
+      Navigator.pushNamedAndRemoveUntil<void>(
+        context,
+        AppRoutes.keranjang,
+        (route) => route.isFirst,
+      ),
+    );
+  }
+
+  bool _canAdd(CatalogMenu item) =>
+      _same &&
+      !_adding &&
+      !_loading &&
+      item.canOrder &&
+      item.kantin.ownerId != _owner;
+
+  Future<void> _add(CatalogMenu item) async {
+    if (!_canAdd(item)) {
+      return;
+    }
+    setState(() => _adding = true);
+    final quantity = _quantity;
+    try {
+      await CartService.add(owner: _owner!, expected: item, quantity: quantity);
+      if (mounted && _same) {
+        setState(() => _quantity = 1);
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          _openCart();
+        }
+      }
+    } on CartException catch (e) {
+      if (mounted && _same) {
+        _message(e.message);
+      }
+    } catch (_) {
+      if (mounted && _same) {
+        _message('Gagal menambahkan menu. Periksa koneksi internet.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _adding = false);
+        if (_same && ModalRoute.of(context)?.isCurrent == true) {
+          unawaited(_load(quiet: true));
+        }
+      }
+    }
+  }
+
+  Widget _cartIndicator(CatalogMenu item) {
+    return CartSnapshotBuilder(
+      builder: (context, cart) {
+        final count = cart?.quantityFor(item.menu.id) ?? 0;
+        if (count == 0) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: AppTheme.sage,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _adding ? null : _openCart,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: AppTheme.success,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sudah di keranjang',
+                            style: AppTypography.cardTitle.copyWith(
+                              color: AppTheme.success,
+                            ),
+                          ),
+                          Text(
+                            '$count pcs menu ini • Lihat keranjang',
+                            style: AppTypography.caption.copyWith(
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.success,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _orderBar(CatalogMenu item) {
+    final canAdd = _canAdd(item);
+    final own = item.kantin.ownerId == _owner;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppTheme.divider)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (item.canOrder && !own) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Subtotal', style: AppTypography.caption),
+                        Text(
+                          MenuModel.rupiah(item.menu.harga * _quantity),
+                          style: AppTypography.price.copyWith(
+                            color: AppTheme.accent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.tint,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Kurangi jumlah',
+                          onPressed: canAdd && _quantity > 1
+                              ? () => setState(() => _quantity--)
+                              : null,
+                          icon: const Icon(Icons.remove_rounded),
+                          color: AppTheme.primary,
+                        ),
+                        Text('$_quantity', style: AppTypography.cardTitle),
+                        IconButton(
+                          tooltip: 'Tambah jumlah',
+                          onPressed: canAdd && _quantity < CartEntry.maxQuantity
+                              ? () => setState(() => _quantity++)
+                              : null,
+                          icon: const Icon(Icons.add_rounded),
+                          color: AppTheme.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: canAdd ? () => _add(item) : null,
+                icon: _adding
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.shopping_cart_outlined),
+                label: Text(_adding ? 'Menambahkan...' : 'Tambah ke Keranjang'),
+              ),
+            ),
+            if (own || !item.canOrder) ...[
+              const SizedBox(height: 6),
+              Text(
+                own
+                    ? 'Kamu tidak dapat memesan menu kantin sendiri.'
+                    : item.availabilityLabel,
+                textAlign: TextAlign.center,
+                style: AppTypography.description,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = _same && !_loading && _error == null ? _item : null;
@@ -137,37 +353,7 @@ class _MenuDetailPageState extends State<MenuDetailPage>
         ],
       ),
       body: CatalogBackground(child: _content(item)),
-      bottomNavigationBar: item == null
-          ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: AppTheme.divider)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const ElevatedButton(
-                      onPressed: null,
-                      child: Text('Tambah ke Keranjang'),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      !item.menu.tersedia
-                          ? 'Menu sedang tidak tersedia.'
-                          : !item.kantin.isOperationallyOpen
-                          ? 'Kantin sedang tutup.'
-                          : 'Pemesanan belum tersedia.',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.description,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      bottomNavigationBar: item == null ? null : _orderBar(item),
     );
   }
 
@@ -214,6 +400,8 @@ class _MenuDetailPageState extends State<MenuDetailPage>
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          _cartIndicator(item),
           const SizedBox(height: 16),
           AppDecoratedCard(
             showBorder: true,
