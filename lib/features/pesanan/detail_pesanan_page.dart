@@ -1,363 +1,615 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/dummy_data.dart';
-import '../../core/models.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/models/buyer_order_model.dart';
+import '../../core/models/menu_model.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/buyer_order_service.dart';
 import '../../core/theme.dart';
+import '../../shared/app_decorated_card.dart';
+import '../../shared/app_header.dart';
+import '../menu/catalog_background.dart';
 
-class DetailPesananPage extends StatelessWidget {
+class DetailPesananPage extends StatefulWidget {
   const DetailPesananPage({super.key});
 
-  String _rupiah(int nominal) {
-    final angka = nominal.toString();
-    final hasil = StringBuffer();
+  @override
+  State<DetailPesananPage> createState() => _DetailPesananPageState();
+}
 
-    for (var i = 0; i < angka.length; i++) {
-      if (i > 0 && (angka.length - i) % 3 == 0) {
-        hasil.write('.');
+class _DetailPesananPageState extends State<DetailPesananPage>
+    with WidgetsBindingObserver {
+  final _owner = AuthService.currentUser?.id;
+  String? _id;
+  BuyerOrderDetail? _detail;
+  bool _initialized = false, _loading = true, _failed = false, _busy = false;
+  int _generation = 0;
+  Timer? _timer;
+  StreamSubscription<dynamic>? _auth;
+
+  bool get _same => _owner != null && AuthService.currentUser?.id == _owner;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _auth = AuthService.authStateChanges.listen((_) {
+      if (mounted && !_same) {
+        _generation++;
+        setState(() {
+          _detail = null;
+          _loading = false;
+          _failed = true;
+        });
       }
-      hasil.write(angka[i]);
-    }
-
-    return 'Rp $hasil';
+    }, onError: (Object _) {});
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          _same &&
+          !_loading &&
+          !_busy &&
+          (_detail?.order.isActive ?? true) &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          (state == null || state == AppLifecycleState.resumed)) {
+        unawaited(_load());
+      }
+    });
   }
 
-  Color _warnaStatus(String status) {
-    switch (status.toLowerCase()) {
-      case 'siap diambil':
-        return Colors.green;
-      case 'selesai':
-        return Colors.blue;
-      case 'dibatalkan':
-        return Colors.red;
-      default:
-        return AppTheme.accent;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) {
+      return;
+    }
+    _initialized = true;
+    final arg = ModalRoute.of(context)?.settings.arguments;
+    if (!_same ||
+        arg is! String ||
+        !RegExp(
+          r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+        ).hasMatch(arg)) {
+      _loading = false;
+      _failed = true;
+      return;
+    }
+    _id = arg;
+    unawaited(_load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _same &&
+        !_loading &&
+        !_busy &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_load());
     }
   }
 
-  IconData _ikonStatus(String status) {
-    switch (status.toLowerCase()) {
-      case 'siap diambil':
-        return Icons.check_circle_outline;
-      case 'selesai':
-        return Icons.task_alt_outlined;
-      case 'dibatalkan':
-        return Icons.cancel_outlined;
-      default:
-        return Icons.hourglass_top_outlined;
+  @override
+  void dispose() {
+    _generation++;
+    _auth?.cancel();
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final owner = _owner;
+    final id = _id;
+    if (!mounted || !_same || owner == null || id == null) {
+      return;
+    }
+    final request = ++_generation;
+    setState(() => _loading = true);
+    try {
+      final detail = await BuyerOrderService.detail(
+        owner,
+        id,
+      ).timeout(const Duration(seconds: 20));
+      if (mounted && _same && request == _generation) {
+        setState(() {
+          _detail = detail;
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && _same && request == _generation) {
+        setState(() => _failed = true);
+      }
+    } finally {
+      if (mounted && request == _generation) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _cancel(BuyerOrder order) async {
+    final owner = _owner;
+    if (owner == null ||
+        !_same ||
+        _loading ||
+        _busy ||
+        _failed ||
+        !order.canCancel) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final reason = await showDialog<String>(
+        context: context,
+        builder: (_) => const _CancelDialog(),
+      );
+      if (!mounted || !_same || reason == null) {
+        return;
+      }
+      await BuyerOrderService.cancel(
+        owner,
+        order.id,
+        reason,
+      ).timeout(const Duration(seconds: 25));
+      if (mounted && _same) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pesanan berhasil dibatalkan.')),
+        );
+      }
+    } on PostgrestException catch (error) {
+      if (mounted && _same) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.code == 'P0001'
+                  ? error.message
+                  : 'Pembatalan belum terkonfirmasi. Periksa status pesanan.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted && _same) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Pembatalan belum terkonfirmasi. Periksa status terbaru.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted && _same) {
+        await _load();
+        if (mounted && _same) {
+          setState(() => _busy = false);
+        }
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments;
-    final Pesanan? pesanan = args is Pesanan ? args : null;
-
-    if (pesanan == null) {
-      return Scaffold(
-        backgroundColor: AppTheme.background,
-        appBar: AppBar(
-          backgroundColor: AppTheme.primary,
-          foregroundColor: Colors.white,
-          centerTitle: true,
-          toolbarHeight: 68,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(22),
-              bottomRight: Radius.circular(22),
-            ),
-          ),
-          title: const Text(
-            'Detail Pesanan',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Data pesanan tidak ditemukan. '
-              'Silakan buka detail dari Riwayat Pesanan.',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final kantin = DummyData.cariKantin(pesanan.kantinId);
-    final warna = _warnaStatus(pesanan.status);
-
+    final data = _same ? _detail : null;
+    final order = data?.order;
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-        title: const Text(
-          'Detail Pesanan',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+      appBar: AppHeader(
+        title: const Text('Detail Pesanan'),
+        actions: [
+          if (_same && _id != null)
+            IconButton(
+              tooltip: 'Perbarui status',
+              onPressed: _loading || _busy ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+        ],
       ),
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F6), Color(0xFFF8DBE1)],
-          ),
-        ),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              color: AppTheme.surface,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.divider),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Icon(_ikonStatus(pesanan.status), size: 54, color: warna),
-                    const SizedBox(height: 12),
+      body: CatalogBackground(
+        child: RefreshIndicator(
+          onRefresh: _busy ? () async {} : _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (_loading || _busy) const LinearProgressIndicator(),
+              if (_failed) ...[
+                const SizedBox(height: 10),
+                Text(
+                  data == null
+                      ? 'Pesanan tidak dapat dimuat atau tidak tersedia.'
+                      : 'Data terakhir. Gagal memperbarui status.',
+                  style: AppTypography.caption.copyWith(color: AppTheme.error),
+                ),
+              ],
+              if (data == null || order == null) ...[
+                const SizedBox(height: 16),
+                AppDecoratedCard(
+                  showBorder: true,
+                  child: Text(
+                    !_same
+                        ? 'Sesi pengguna tidak tersedia.'
+                        : _id == null
+                        ? 'Buka detail dari daftar pesanan.'
+                        : _loading
+                        ? 'Memuat pesanan...'
+                        : 'Periksa koneksi dan coba lagi.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                if (_same && _id != null && !_loading)
+                  TextButton.icon(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Coba lagi'),
+                  ),
+              ] else ...[
+                _statusCard(order),
+                const SizedBox(height: 12),
+                if (order.canPickup && !_failed) ...[
+                  _notice(
+                    'Boleh langsung diambil!',
+                    'Pesanan sudah siap. Kamu tidak perlu menunggu hingga jam ambil pesanan.',
+                    Icons.check_circle_outline,
+                    AppTheme.success,
+                    AppTheme.sage,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (order.status == BuyerOrderStatus.cancelled) ...[
+                  _notice(
+                    order.pendingRefund
+                        ? 'Menunggu pengembalian dana'
+                        : order.payment == BuyerPaymentStatus.refunded
+                        ? 'Dana telah dikembalikan'
+                        : 'Pesanan dibatalkan',
+                    order.pendingRefund
+                        ? 'Penjual perlu mengembalikan dana secara manual. Status diperbarui setelah penjual mengonfirmasi.'
+                        : order.payment == BuyerPaymentStatus.refunded
+                        ? 'Penjual telah mengonfirmasi pengembalian dana.'
+                        : 'Pesanan tidak dilanjutkan.',
+                    order.pendingRefund
+                        ? Icons.account_balance_wallet_outlined
+                        : Icons.info_outline,
+                    order.payment == BuyerPaymentStatus.refunded
+                        ? AppTheme.success
+                        : AppTheme.primary,
+                    order.payment == BuyerPaymentStatus.refunded
+                        ? AppTheme.sage
+                        : AppTheme.softBlush,
+                  ),
+                  const SizedBox(height: 12),
+                  _section('Pembatalan', [
                     Text(
-                      pesanan.status,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: warna,
-                      ),
+                      order.cancelledByBuyer
+                          ? 'Dibatalkan oleh pembeli'
+                          : 'Dibatalkan oleh penjual',
+                      style: AppTypography.caption,
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Status pesanan saat ini',
-                      style: TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 13,
-                      ),
+                    Text(
+                      order.reason?.trim().isNotEmpty == true
+                          ? order.reason!
+                          : 'Alasan tidak tersedia.',
+                      style: AppTypography.body,
                     ),
-                    const SizedBox(height: 18),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.tint,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        pesanan.id,
-                        style: const TextStyle(
-                          color: AppTheme.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                  ]),
+                  const SizedBox(height: 12),
+                ],
+                _section('Rincian pesanan', [
+                  if (data.items.isEmpty)
+                    const Text('Rincian menu belum tersedia.'),
+                  for (final item in data.items) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.name, style: AppTypography.cardTitle),
+                              Text(
+                                '${item.quantity} × ${MenuModel.rupiah(item.unitPrice)}',
+                                style: AppTypography.caption,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            MenuModel.rupiah(item.subtotal),
+                            textAlign: TextAlign.end,
+                            style: AppTypography.body,
+                          ),
+                        ),
+                      ],
                     ),
+                    const Divider(height: 22),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            _judulBagian(Icons.storefront_outlined, 'Informasi Kantin'),
-            const SizedBox(height: 10),
-            _kartuInformasi([
-              _barisInfo(
-                'Nama kantin',
-                kantin?.nama ?? 'Kantin tidak tersedia',
-              ),
-              _barisInfo('Lokasi', kantin?.lokasi ?? '-'),
-              _barisInfo('Jam pengambilan', pesanan.jamAmbil),
-            ]),
-            const SizedBox(height: 20),
-            _judulBagian(Icons.receipt_long_outlined, 'Rincian Pesanan'),
-            const SizedBox(height: 10),
-            _kartuInformasi([
-              ...pesanan.items.map((detail) {
-                final menu = DummyData.cariMenu(detail.menuId);
-                final namaMenu = menu?.nama ?? detail.menuId;
-                final harga = menu?.harga ?? 0;
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: menu != null && menu.imagePath.isNotEmpty
-                              ? Image.asset(
-                                  menu.imagePath,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(
-                                    Icons.restaurant_outlined,
-                                    color: AppTheme.primary,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.restaurant_outlined,
-                                  color: AppTheme.primary,
-                                ),
+                      const Expanded(
+                        child: Text(
+                          'Total pesanan',
+                          style: AppTypography.cardTitle,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              namaMenu,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${detail.jumlah} x ${_rupiah(harga)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        _rupiah(harga * detail.jumlah),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
+                        child: Text(
+                          MenuModel.rupiah(order.total),
+                          textAlign: TextAlign.end,
+                          style: AppTypography.price.copyWith(
+                            color: AppTheme.primary,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                );
-              }),
-              const Divider(height: 8),
-              const SizedBox(height: 8),
-              _barisInfo(
-                'Total pembayaran',
-                _rupiah(pesanan.total),
-                nilaiTebal: true,
-                warnaNilai: AppTheme.accent,
-              ),
-            ]),
-            const SizedBox(height: 20),
-            _judulBagian(Icons.payments_outlined, 'Metode Pembayaran'),
-            const SizedBox(height: 10),
-            _kartuInformasi([
-              _barisInfo('Metode', pesanan.metodePembayaran),
-              _barisInfo('Total', _rupiah(pesanan.total), nilaiTebal: true),
-            ]),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back, size: 20),
-                label: const Text(
-                  'Kembali ke Riwayat Pesanan',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                ]),
+                const SizedBox(height: 12),
+                _section('Pembayaran', [
+                  _info('Metode pembayaran', order.methodLabel),
+                  _info('Status pembayaran', order.payment.label),
+                  const Text(
+                    'Pembayaran dan refund dikonfirmasi oleh penjual setelah dana diterima atau dikembalikan secara manual.',
+                    style: AppTypography.caption,
                   ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _judulBagian(IconData ikon, String judul) {
-    return Row(
-      children: [
-        Icon(ikon, color: AppTheme.primary, size: 22),
-        const SizedBox(width: 8),
-        Text(
-          judul,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
+                ]),
+                if (order.note?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 12),
+                  _section('Catatan pesanan', [
+                    Text(order.note!, style: AppTypography.body),
+                  ]),
+                ],
+                const SizedBox(height: 12),
+                _section('Riwayat aktivitas', [
+                  for (final event in order.timeline)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline,
+                            size: 18,
+                            color: AppTheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  event.label,
+                                  style: AppTypography.cardTitle,
+                                ),
+                                Text(
+                                  BuyerOrder.wib(event.at),
+                                  style: AppTypography.caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Divider(),
+                  const Text('ID pesanan', style: AppTypography.caption),
+                  SelectableText(order.id, style: AppTypography.caption),
+                ]),
+                if (order.canCancel) ...[
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.error,
+                    ),
+                    onPressed: _loading || _busy || _failed
+                        ? null
+                        : () => _cancel(order),
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('Batalkan pesanan'),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Pembatalan oleh pembeli hanya tersedia sebelum pesanan diterima penjual.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.caption,
+                    ),
+                  ),
+                ],
+              ],
+            ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _kartuInformasi(List<Widget> children) {
-    return Card(
-      color: AppTheme.surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppTheme.divider),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(children: children),
       ),
     );
   }
 
-  Widget _barisInfo(
-    String label,
-    String nilai, {
-    bool nilaiTebal = false,
-    Color? warnaNilai,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
+  Widget _statusCard(BuyerOrder order) {
+    final step = switch (order.status) {
+      BuyerOrderStatus.waiting => 1,
+      BuyerOrderStatus.processing => 2,
+      BuyerOrderStatus.ready => 3,
+      BuyerOrderStatus.completed => 4,
+      BuyerOrderStatus.cancelled => 0,
+    };
+    return AppDecoratedCard(
+      variant: AppCardVariant.maroon,
+      showAbstract: true,
+      overlayColor: Colors.white,
+      overlayOpacity: 0.17,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppTheme.textSecondary,
+          Text(
+            '#${order.shortId}',
+            style: AppTypography.caption.copyWith(color: Colors.white70),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            order.displayStatus,
+            style: AppTypography.sectionTitle.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            order.kantinName,
+            style: AppTypography.cardTitle.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Jam ambil pesanan: ${BuyerOrder.wib(order.pickup)}',
+            style: AppTypography.caption.copyWith(color: Colors.white70),
+          ),
+          if (step > 0) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              label: 'Tahap $step dari 4',
+              child: Row(
+                children: [
+                  for (var i = 1; i <= 4; i++)
+                    Expanded(
+                      child: Container(
+                        height: 5,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(5),
+                          color: i <= step
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.28),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              nilai,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: nilaiTebal ? FontWeight.bold : FontWeight.w500,
-                color: warnaNilai ?? AppTheme.textPrimary,
-              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final label in ['Menunggu', 'Diproses', 'Siap', 'Selesai'])
+                  Expanded(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ),
+          ],
         ],
       ),
     );
   }
+
+  Widget _notice(
+    String title,
+    String message,
+    IconData icon,
+    Color color,
+    Color bg,
+  ) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTypography.cardTitle.copyWith(color: color),
+              ),
+              const SizedBox(height: 4),
+              Text(message, style: AppTypography.description),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _section(String title, List<Widget> children) => AppDecoratedCard(
+    showBorder: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: AppTypography.sectionTitle),
+        const SizedBox(height: 12),
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _info(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.caption),
+        Text(value, style: AppTypography.body),
+      ],
+    ),
+  );
+}
+
+class _CancelDialog extends StatefulWidget {
+  const _CancelDialog();
+  @override
+  State<_CancelDialog> createState() => _CancelDialogState();
+}
+
+class _CancelDialogState extends State<_CancelDialog> {
+  String _reason = '';
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Batalkan pesanan?'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Pesanan hanya dapat dibatalkan jika penjual belum menerimanya.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 500,
+            decoration: const InputDecoration(labelText: 'Alasan wajib diisi'),
+            onChanged: (value) => setState(() => _reason = value),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Kembali'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: AppTheme.error),
+        onPressed: _reason.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, _reason.trim()),
+        child: const Text('Batalkan pesanan'),
+      ),
+    ],
+  );
 }

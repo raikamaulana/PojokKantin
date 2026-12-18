@@ -12,7 +12,6 @@ class ActiveOrderService {
     }
     const columns =
         'id,nama_kantin,status,jam_ambil,total,metode_pembayaran,status_pembayaran';
-    const statuses = ['menunggu', 'diproses', 'siap_diambil'];
     const pageSize = 100;
     final orders = <ActiveOrderModel>[];
     // Stable pagination (UUID order) to avoid silently truncating active orders.
@@ -25,7 +24,9 @@ class ActiveOrderService {
           .from('orders')
           .select(columns)
           .eq('buyer_id', owner)
-          .inFilter('status', statuses);
+          .or(
+            'status.in.(menunggu,diproses,siap_diambil),and(status.eq.dibatalkan,status_pembayaran.eq.menunggu_refund)',
+          );
       if (after != null) {
         query = query.gt('id', after);
       }
@@ -44,7 +45,11 @@ class ActiveOrderService {
     }
     orders.sort((a, b) {
       final result = b.status.step.compareTo(a.status.step);
-      return result == 0 ? a.pickup.compareTo(b.pickup) : result;
+      return result == 0
+          ? (a.pickup ?? DateTime.utc(9999)).compareTo(
+              b.pickup ?? DateTime.utc(9999),
+            )
+          : result;
     });
     return List.unmodifiable(orders);
   }

@@ -10,6 +10,7 @@ import '../../core/models/image_config.dart';
 import '../../core/models/menu_model.dart';
 import '../../core/models/order_draft.dart';
 import '../../core/models/pickup_window.dart';
+import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/cart_service.dart';
 import '../../core/services/order_service.dart';
@@ -699,6 +700,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ],
       const SizedBox(height: 16),
       ElevatedButton(
+        onPressed: _submitting
+            ? null
+            : () => Navigator.pushNamed(
+                context,
+                AppRoutes.pesananDetail,
+                arguments: orderId,
+              ),
+        child: const Text('Pantau Pesanan'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton(
         onPressed: _submitting ? null : () => Navigator.maybePop(context),
         child: const Text('Kembali ke Keranjang'),
       ),

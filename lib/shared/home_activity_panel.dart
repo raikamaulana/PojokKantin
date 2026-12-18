@@ -6,7 +6,6 @@ import '../core/app_gradients.dart';
 import '../core/app_typography.dart';
 import '../core/models/active_order_model.dart';
 import '../core/models/cart_model.dart';
-import '../core/models/menu_model.dart';
 import '../core/route_names.dart';
 import '../core/services/active_order_service.dart';
 import '../core/services/auth_service.dart';
@@ -189,11 +188,10 @@ class _HomeActivityPanelState extends State<HomeActivityPanel>
       return;
     }
     unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => _OrderActivitySheet(owner: owner, order: order),
+      Navigator.pushNamed<void>(
+        context,
+        AppRoutes.pesananDetail,
+        arguments: order.id,
       ).whenComplete(() {
         if (mounted) {
           unawaited(_load());
@@ -386,13 +384,21 @@ class _HomeActivityPanelState extends State<HomeActivityPanel>
                           ),
                           if (selected.order != null) ...[
                             const SizedBox(height: 8),
-                            _OrderProgress(
-                              step: selected.order!.status.step,
-                              dark: true,
-                            ),
+                            if (selected.order!.status.step > 0)
+                              _OrderProgress(
+                                step: selected.order!.status.step,
+                                dark: true,
+                              )
+                            else
+                              Text(
+                                'Menunggu pengembalian dana oleh penjual',
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
                             if (showReadyNotice) ...[
                               const SizedBox(height: 6),
-                              const _ReadyPickupNotice(compact: true),
+                              const _ReadyPickupNotice(),
                             ],
                             if (_failed) ...[
                               const SizedBox(height: 4),
@@ -598,18 +604,13 @@ class _OrderProgress extends StatelessWidget {
 
 /// The pickup time is a target, not a restriction once the seller marks ready.
 class _ReadyPickupNotice extends StatelessWidget {
-  const _ReadyPickupNotice({this.compact = false});
-
-  final bool compact;
+  const _ReadyPickupNotice();
 
   @override
   Widget build(BuildContext context) {
     const foreground = Color(0xFF23653D);
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 12,
-        vertical: compact ? 5 : 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: const Color(0xFFE7F5E9),
         borderRadius: BorderRadius.circular(10),
@@ -617,190 +618,18 @@ class _ReadyPickupNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.check_circle_outline_rounded,
-            color: foreground,
-            size: compact ? 17 : 23,
-          ),
+          Icon(Icons.check_circle_outline_rounded, color: foreground, size: 17),
           const SizedBox(width: 7),
           Expanded(
             child: Text(
-              compact
-                  ? 'Boleh langsung diambil!'
-                  : 'Boleh langsung diambil tanpa menunggu jam pengambilan.',
-              style:
-                  (compact ? AppTypography.caption : AppTypography.description)
-                      .copyWith(color: foreground, fontWeight: FontWeight.w600),
+              'Boleh langsung diambil!',
+              style: AppTypography.caption.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Read-only preview while the complete buyer order detail is still in phase 8.5.
-class _OrderActivitySheet extends StatefulWidget {
-  const _OrderActivitySheet({required this.owner, required this.order});
-  final String owner;
-  final ActiveOrderModel order;
-
-  @override
-  State<_OrderActivitySheet> createState() => _OrderActivitySheetState();
-}
-
-class _OrderActivitySheetState extends State<_OrderActivitySheet> {
-  late Future<ActiveOrderModel?> _future;
-  Timer? _poll;
-  bool _refreshing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _fetch();
-    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
-      final state = WidgetsBinding.instance.lifecycleState;
-      if (mounted &&
-          !_refreshing &&
-          (state == null || state == AppLifecycleState.resumed) &&
-          AuthService.currentUser?.id == widget.owner &&
-          ModalRoute.of(context)?.isCurrent == true) {
-        _refresh();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _poll?.cancel();
-    super.dispose();
-  }
-
-  void _refresh() {
-    if (!mounted || _refreshing) {
-      return;
-    }
-    setState(() => _future = _fetch());
-  }
-
-  Future<ActiveOrderModel?> _fetch() async {
-    _refreshing = true;
-    try {
-      final list = await ActiveOrderService.list(
-        widget.owner,
-      ).timeout(const Duration(seconds: 20));
-      for (final order in list) {
-        if (order.id == widget.order.id) {
-          return order;
-        }
-      }
-      return null;
-    } finally {
-      _refreshing = false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.65,
-        child: StreamBuilder<dynamic>(
-          stream: AuthService.authStateChanges,
-          builder: (context, auth) {
-            if (AuthService.currentUser?.id != widget.owner) {
-              return const Center(child: Text('Sesi pengguna berubah.'));
-            }
-            return FutureBuilder<ActiveOrderModel?>(
-              future: _future,
-              builder: (context, snapshot) {
-                final order = snapshot.data;
-                return ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    const Text(
-                      'Pantau Pesanan',
-                      style: AppTypography.sectionTitle,
-                    ),
-                    const SizedBox(height: 16),
-                    if (snapshot.connectionState != ConnectionState.done &&
-                        order == null)
-                      const Center(child: CircularProgressIndicator())
-                    else if (snapshot.hasError)
-                      const Text(
-                        'Gagal memuat status pesanan. Periksa koneksi.',
-                      )
-                    else if (order == null)
-                      const Text(
-                        'Pesanan tidak lagi berada dalam daftar pesanan aktif.',
-                      )
-                    else
-                      AppDecoratedCard(
-                        variant: AppCardVariant.blush,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              order.status.label,
-                              style: AppTypography.sectionTitle,
-                            ),
-                            const SizedBox(height: 8),
-                            _OrderProgress(
-                              step: order.status.step,
-                              dark: false,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Menunggu • Diproses • Siap diambil',
-                              style: AppTypography.caption,
-                            ),
-                            if (order.status == ActiveOrderStatus.ready) ...[
-                              const SizedBox(height: 12),
-                              const _ReadyPickupNotice(),
-                            ],
-                            const Divider(height: 28),
-                            Text(
-                              order.kantinName,
-                              style: AppTypography.cardTitle,
-                            ),
-                            Text(
-                              'Target pengambilan: ${order.pickupLabel}',
-                              style: AppTypography.description,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              MenuModel.rupiah(order.total),
-                              style: AppTypography.price,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'ID pesanan: ${order.id}',
-                              style: AppTypography.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        order != null) ...[
-                      const SizedBox(height: 8),
-                      const LinearProgressIndicator(),
-                    ],
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed:
-                          snapshot.connectionState == ConnectionState.waiting
-                          ? null
-                          : _refresh,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Perbarui status'),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        ),
       ),
     );
   }

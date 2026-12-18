@@ -486,7 +486,11 @@ class _OrderCard extends StatelessWidget {
 }
 
 class SellerOrderDetailPage extends StatefulWidget {
-  const SellerOrderDetailPage({super.key, required this.owner, required this.order});
+  const SellerOrderDetailPage({
+    super.key,
+    required this.owner,
+    required this.order,
+  });
   final String owner;
   final SellerOrder order;
   @override

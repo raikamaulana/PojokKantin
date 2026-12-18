@@ -24,6 +24,26 @@ void main() {
     expect(order.pickupLabel, '18/12/2026 • 16:40 WIB');
   });
 
+  test('cancelled paid order stays active only until refund completion', () {
+    final pending = row('dibatalkan')
+      ..['status_pembayaran'] = 'menunggu_refund';
+    expect(
+      ActiveOrderModel.fromJson(pending).status,
+      ActiveOrderStatus.refundPending,
+    );
+    pending['status_pembayaran'] = 'refunded';
+    expect(() => ActiveOrderModel.fromJson(pending), throwsStateError);
+  });
+
+  test('legacy missing pickup and name are supported', () {
+    final legacy = row('menunggu')
+      ..['jam_ambil'] = null
+      ..['nama_kantin'] = null;
+    final order = ActiveOrderModel.fromJson(legacy);
+    expect(order.pickupLabel, 'Tidak tersedia');
+    expect(order.kantinName, 'Kantin');
+  });
+
   test('completed/cancelled orders are not active stages', () {
     expect(() => ActiveOrderModel.fromJson(row('selesai')), throwsStateError);
     expect(

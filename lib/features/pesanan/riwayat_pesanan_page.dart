@@ -1,333 +1,435 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../../core/dummy_data.dart';
-import '../../core/models.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/models/buyer_order_model.dart';
+import '../../core/models/menu_model.dart';
 import '../../core/route_names.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/buyer_order_service.dart';
 import '../../core/theme.dart';
 import '../../shared/app_bottom_nav.dart';
+import '../../shared/app_decorated_card.dart';
 import '../../shared/app_drawer.dart';
+import '../../shared/app_header.dart';
+import '../../shared/notification_bell.dart';
+import '../menu/catalog_background.dart';
 
-class RiwayatPesananPage extends StatelessWidget {
+class RiwayatPesananPage extends StatefulWidget {
   const RiwayatPesananPage({super.key});
 
-  String _rupiah(int nominal) {
-    final angka = nominal.toString();
-    final hasil = StringBuffer();
+  @override
+  State<RiwayatPesananPage> createState() => _RiwayatPesananPageState();
+}
 
-    for (var i = 0; i < angka.length; i++) {
-      if (i > 0 && (angka.length - i) % 3 == 0) {
-        hasil.write('.');
+class _RiwayatPesananPageState extends State<RiwayatPesananPage>
+    with WidgetsBindingObserver {
+  final _owner = AuthService.currentUser?.id;
+  BuyerOrderFilter _filter = BuyerOrderFilter.active;
+  List<BuyerOrder> _orders = [];
+  bool _loading = true, _loaded = false, _failed = false, _hasMore = false;
+  bool _expanded = false;
+  int _generation = 0;
+  Timer? _timer;
+  StreamSubscription<dynamic>? _auth;
+
+  bool get _same => _owner != null && AuthService.currentUser?.id == _owner;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _auth = AuthService.authStateChanges.listen((_) {
+      if (mounted && !_same) {
+        _generation++;
+        setState(() {
+          _orders = [];
+          _loaded = false;
+          _loading = false;
+          _hasMore = false;
+          _failed = true;
+        });
       }
-      hasil.write(angka[i]);
-    }
-
-    return 'Rp $hasil';
+    }, onError: (Object _) {});
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          _same &&
+          !_loading &&
+          !_expanded &&
+          (_filter == BuyerOrderFilter.active ||
+              _filter == BuyerOrderFilter.all) &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          (state == null || state == AppLifecycleState.resumed)) {
+        unawaited(_load());
+      }
+    });
+    unawaited(_load());
   }
 
-  Color _warnaStatus(String status) {
-    switch (status.toLowerCase()) {
-      case 'siap diambil':
-        return Colors.green;
-      case 'selesai':
-        return Colors.blue;
-      case 'dibatalkan':
-        return Colors.red;
-      default:
-        return AppTheme.accent;
-    }
-  }
-
-  IconData _ikonStatus(String status) {
-    switch (status.toLowerCase()) {
-      case 'siap diambil':
-        return Icons.check_circle_outline;
-      case 'selesai':
-        return Icons.task_alt_outlined;
-      case 'dibatalkan':
-        return Icons.cancel_outlined;
-      default:
-        return Icons.hourglass_top_outlined;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _same &&
+        !_loading &&
+        !_expanded &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_load());
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final pesanan = DummyData.pesanan.reversed.toList();
-
-    return Scaffold(
-      backgroundColor: AppTheme.background,
-      drawer: const AppDrawer(),
-
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-        title: const Text(
-          'Riwayat Pesanan',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-      ),
-
-      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
-
-      body: SizedBox.expand(
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFFF5F6),
-                      Color(0xFFF8DBE1),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            pesanan.isEmpty
-                ? _buildKosong()
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      const Text(
-                        'Pesanan Saya',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Lihat status dan ringkasan pesananmu.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      ...pesanan.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: _buildKartuPesanan(context, item),
-                        ),
-                      ),
-                    ],
-                  ),
-          ],
-        ),
-      ),
-    );
+  void dispose() {
+    _generation++;
+    _timer?.cancel();
+    _auth?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
-  Widget _buildKosong() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 72,
-              color: AppTheme.textSecondary.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Belum Ada Pesanan',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Pesanan yang kamu buat akan muncul di sini.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _load({bool more = false}) async {
+    final owner = _owner;
+    if (!mounted || owner == null || !_same) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+      return;
+    }
+    if (more && (_loading || !_hasMore || _orders.isEmpty)) {
+      return;
+    }
+    final cursor = more ? _orders.last : null;
+    final request = ++_generation;
+    final filter = _filter;
+    setState(() => _loading = true);
+    try {
+      final page = await BuyerOrderService.list(
+        owner,
+        filter,
+        after: cursor,
+      ).timeout(const Duration(seconds: 20));
+      if (!mounted || !_same || request != _generation) {
+        return;
+      }
+      setState(() {
+        if (more) {
+          final ids = _orders.map((order) => order.id).toSet();
+          _orders = [..._orders, ...page.orders.where((o) => ids.add(o.id))];
+        } else {
+          _orders = page.orders;
+        }
+        _expanded = more;
+        _loaded = true;
+        _failed = false;
+        _hasMore = page.hasMore;
+      });
+    } catch (_) {
+      if (mounted && _same && request == _generation) {
+        setState(() => _failed = true);
+      }
+    } finally {
+      if (mounted && request == _generation) {
+        setState(() => _loading = false);
+      }
+    }
   }
 
-  Widget _buildKartuPesanan(BuildContext context, Pesanan item) {
-    final kantin = DummyData.cariKantin(item.kantinId);
-    final warna = _warnaStatus(item.status);
+  void _select(BuyerOrderFilter filter) {
+    if (filter == _filter) {
+      return;
+    }
+    setState(() {
+      _filter = filter;
+      _orders = [];
+      _loaded = false;
+      _hasMore = false;
+      _failed = false;
+      _expanded = false;
+    });
+    unawaited(_load());
+  }
 
-    return Card(
-      color: AppTheme.surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppTheme.divider),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: kantin != null && kantin.imagePath.isNotEmpty
-                        ? Image.asset(
-                            kantin.imagePath,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.storefront_outlined,
+  Future<void> _open(BuyerOrder order) async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.pesananDetail,
+      arguments: order.id,
+    );
+    if (mounted && _same) {
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppHeader(
+      title: const Text('Riwayat Pesanan'),
+      actions: [NotificationBell(onReturn: _load)],
+    ),
+    drawer: const AppDrawer(),
+    bottomNavigationBar: const AppBottomNav(currentIndex: 1),
+    body: CatalogBackground(
+      child: !_same
+          ? const Center(child: Text('Sesi pengguna tidak tersedia.'))
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                itemCount: _orders.length + 2,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppDecoratedCard(
+                          variant: AppCardVariant.maroon,
+                          showAbstract: true,
+                          overlayColor: Colors.white,
+                          overlayOpacity: 0.17,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.receipt_long_rounded,
+                                color: Colors.white,
+                                size: 32,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pesanan Saya',
+                                      style: AppTypography.sectionTitle
+                                          .copyWith(color: Colors.white),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      'Pantau pesanan dan riwayat transaksi kantinmu.',
+                                      style: AppTypography.caption.copyWith(
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final filter in BuyerOrderFilter.values)
+                              ChoiceChip(
+                                label: Text(filter.label),
+                                selected: filter == _filter,
+                                selectedColor: AppTheme.tint,
+                                onSelected: (_) => _select(filter),
+                              ),
+                          ],
+                        ),
+                        if (_loading) ...[
+                          const SizedBox(height: 8),
+                          const LinearProgressIndicator(),
+                        ],
+                        if (_failed) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _loaded
+                                ? 'Data terakhir. Gagal memperbarui pesanan.'
+                                : 'Gagal memuat pesanan. Periksa koneksi.',
+                            style: AppTypography.caption.copyWith(
+                              color: AppTheme.error,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _loading ? null : _load,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Coba lagi'),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                      ],
+                    );
+                  }
+                  if (i == _orders.length + 1) {
+                    if (_orders.isEmpty) {
+                      return AppDecoratedCard(
+                        showBorder: true,
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 40,
                               color: AppTheme.primary,
                             ),
-                          )
-                        : const Icon(
-                            Icons.storefront_outlined,
-                            color: AppTheme.primary,
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.id,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                            const SizedBox(height: 8),
+                            Text(
+                              _loading
+                                  ? 'Memuat pesanan...'
+                                  : _failed
+                                  ? 'Pesanan belum tersedia.'
+                                  : 'Belum ada pesanan pada kategori ini.',
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            if (!_loading &&
+                                !_failed &&
+                                _filter != BuyerOrderFilter.all)
+                              TextButton(
+                                onPressed: () => _select(BuyerOrderFilter.all),
+                                child: const Text('Lihat semua pesanan'),
+                              ),
+                            if (!_loading &&
+                                !_failed &&
+                                _filter == BuyerOrderFilter.all)
+                              OutlinedButton(
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.home,
+                                ),
+                                child: const Text('Cari menu kantin'),
+                              ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        kantin?.nama ?? 'Kantin',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: warna.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(_ikonStatus(item.status), size: 14, color: warna),
-                      const SizedBox(width: 4),
-                      Text(
-                        item.status,
-                        style: TextStyle(
-                          color: warna,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 26),
-            ...item.items.map((detail) {
-              final menu = DummyData.cariMenu(detail.menuId);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        menu?.nama ?? detail.menuId,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
+                      );
+                    }
+                    if (_hasMore) {
+                      return OutlinedButton(
+                        onPressed: _loading ? null : () => _load(more: true),
+                        child: const Text('Muat lebih banyak'),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }
+                  final order = _orders[i - 1];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _OrderCard(
+                      order: order,
+                      fresh: !_failed,
+                      onTap: () => _open(order),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${detail.jumlah}x',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Total pembayaran',
-                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                ),
-                Text(
-                  _rupiah(item.total),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.accent,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 42,
-              child: OutlinedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.pesananDetail,
-                    arguments: item,
                   );
                 },
-                child: const Text(
-                  'Lihat Detail Pesanan',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+    ),
+  );
+}
+
+Color buyerStatusColor(BuyerOrder order) => switch (order.status) {
+  BuyerOrderStatus.waiting => const Color(0xFF946217),
+  BuyerOrderStatus.processing => AppTheme.primary,
+  BuyerOrderStatus.ready || BuyerOrderStatus.completed => AppTheme.success,
+  BuyerOrderStatus.cancelled =>
+    order.pendingRefund
+        ? const Color(0xFF946217)
+        : order.payment == BuyerPaymentStatus.refunded
+        ? AppTheme.success
+        : AppTheme.error,
+};
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({
+    required this.order,
+    required this.fresh,
+    required this.onTap,
+  });
+  final BuyerOrder order;
+  final bool fresh;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = buyerStatusColor(order);
+    return AppDecoratedCard(
+      showBorder: true,
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('#${order.shortId}', style: AppTypography.caption),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
                 ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  order.displayStatus,
+                  style: AppTypography.caption.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.storefront_outlined, color: AppTheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(order.kantinName, style: AppTypography.cardTitle),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Dipesan: ${BuyerOrder.wib(order.created)}',
+            style: AppTypography.caption,
+          ),
+          if (order.isActive && !order.pendingRefund)
+            Text(
+              'Target ambil: ${BuyerOrder.wib(order.pickup)}',
+              style: AppTypography.caption,
+            ),
+          const SizedBox(height: 6),
+          Text(
+            '${order.methodLabel} • ${order.payment.label}',
+            style: AppTypography.description,
+          ),
+          if (order.canPickup && fresh) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Boleh langsung diambil!',
+              style: TextStyle(
+                color: AppTheme.success,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
-        ),
+          const Divider(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  MenuModel.rupiah(order.total),
+                  style: AppTypography.price.copyWith(color: AppTheme.primary),
+                ),
+              ),
+              const Text('Detail', style: AppTypography.caption),
+              const Icon(Icons.chevron_right, color: AppTheme.primary),
+            ],
+          ),
+        ],
       ),
     );
   }
