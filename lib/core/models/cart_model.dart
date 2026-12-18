@@ -263,7 +263,9 @@ class CartReview {
     required this.cart,
     required Iterable<CartLine> lines,
     Set<String> closedKantinIds = const {},
-  }) : lines = List.unmodifiable(lines) {
+    Set<String> pendingKantinIds = const {},
+  }) : lines = List.unmodifiable(lines),
+       pendingKantinIds = Set.unmodifiable(pendingKantinIds) {
     final byKantin = <String, List<CartLine>>{};
     for (final line in this.lines) {
       byKantin.putIfAbsent(line.saved.kantinId, () => []).add(line);
@@ -283,6 +285,7 @@ class CartReview {
   final CartData cart;
   final List<CartLine> lines;
   late final List<CartGroup> groups;
+  final Set<String> pendingKantinIds;
 
   CartGroup? groupFor(String kantinId) {
     for (final group in groups) {

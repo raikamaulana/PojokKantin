@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/cart_model.dart';
+import '../models/checkout_attempt.dart';
 import '../models/catalog_menu.dart';
 import 'auth_service.dart';
 import 'kantin_service.dart';
@@ -31,47 +32,77 @@ class CartService {
     return result;
   }
 
-  static Future<CartData> _read(String owner) async {
+  static Future<CheckoutCartState> _readState(String owner) async {
     _check(owner);
     final prefs = await SharedPreferences.getInstance();
+    // Read the persisted record, not a possibly optimistic cache after a
+    // failed platform write.
+    await prefs.reload();
     _check(owner);
     final raw = prefs.getString(_key(owner));
     if (raw == null) {
-      return CartData([]);
+      return CheckoutCartState(CartData([]), []);
     }
     try {
-      final data = jsonDecode(raw);
-      if (data is! List) {
-        throw const FormatException('Keranjang tidak valid.');
-      }
-      return CartData(
-        data.map(
-          (row) => CartEntry.fromJson(Map<String, dynamic>.from(row as Map)),
-        ),
-      );
+      return CheckoutCartState.fromJson(jsonDecode(raw));
     } catch (_) {
+      // Never discard an unresolved transaction to repair local data.
       throw const CartException(
-        'Data keranjang lokal tidak dapat dibaca. Kosongkan keranjang untuk memulai ulang.',
+        'Data keranjang lokal tidak dapat dibaca. Jangan hapus data aplikasi jika checkout tertunda.',
       );
     }
   }
 
-  static Future<void> _write(String owner, CartData cart) async {
+  static Future<CartData> _read(String owner) async =>
+      (await _readState(owner)).cart;
+
+  static Future<void> _writeState(String owner, CheckoutCartState state) async {
     _check(owner);
     final prefs = await SharedPreferences.getInstance();
     _check(owner);
-    final saved = await prefs.setString(
-      _key(owner),
-      jsonEncode(cart.entries.map((e) => e.toJson()).toList()),
-    );
-    _check(owner);
-    if (!saved) {
-      throw const CartException('Keranjang gagal disimpan.');
+    try {
+      final encoded = jsonEncode(state.toJson());
+      final saved = await prefs.setString(_key(owner), encoded);
+      await prefs.reload();
+      if (!saved || prefs.getString(_key(owner)) != encoded) {
+        throw const CartException(
+          'Perubahan checkout atau keranjang gagal disimpan.',
+        );
+      }
+    } catch (_) {
+      // _readState always reloads before another mutation or RPC attempt.
+      throw const CartException(
+        'Perubahan checkout atau keranjang gagal disimpan.',
+      );
     }
+    _check(owner);
     revision.value++;
   }
 
+  static Future<void> _write(String owner, CartData cart) async {
+    final state = await _readState(owner);
+    await _writeState(owner, state.withCart(cart));
+  }
+
   static Future<CartData> read(String owner) => _serial(() => _read(owner));
+
+  static Future<CheckoutAttempt?> pending(String owner, String kantinId) =>
+      _serial(() async => (await _readState(owner)).pending[kantinId]);
+
+  static Future<void> beginCheckout(String owner, CheckoutAttempt attempt) =>
+      _serial(() async {
+        final state = await _readState(owner);
+        await _writeState(owner, state.begin(attempt));
+      });
+
+  static Future<void> resolveCheckout(
+    String owner,
+    CheckoutAttempt attempt, {
+    required bool success,
+  }) => _serial(() async {
+    final state = await _readState(owner);
+    await _writeState(owner, state.resolve(attempt, success: success));
+  });
 
   static Future<CatalogMenu> _live(String owner, String menuId) async {
     _check(owner);
@@ -164,7 +195,8 @@ class CartService {
 
   static Future<CartReview> review(String owner, {String? kantinId}) =>
       _serial(() async {
-        final saved = await _read(owner);
+        final state = await _readState(owner);
+        final saved = state.cart;
         final cart = kantinId == null ? saved : saved.forKantin(kantinId);
         if (cart.entries.isEmpty) {
           return CartReview(owner: owner, cart: cart, lines: []);
@@ -179,6 +211,7 @@ class CartService {
         return CartReview(
           owner: owner,
           cart: cart,
+          pendingKantinIds: state.pending.keys.toSet(),
           closedKantinIds: selected
               .where((kantin) => !kantin.isOperationallyOpen)
               .map((kantin) => kantin.id)

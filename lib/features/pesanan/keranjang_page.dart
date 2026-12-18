@@ -173,6 +173,10 @@ class _KeranjangPageState extends State<KeranjangPage>
     if (!_enabled) {
       return;
     }
+    if (_review?.pendingKantinIds.isNotEmpty == true) {
+      _message('Periksa checkout tertunda sebelum mengosongkan keranjang.');
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -195,8 +199,13 @@ class _KeranjangPageState extends State<KeranjangPage>
     }
   }
 
+  bool _pending(String kantinId) =>
+      _review?.pendingKantinIds.contains(kantinId) ?? false;
+
   Future<void> _openCheckout(String kantinId) async {
-    if (!_enabled || _review?.groupFor(kantinId)?.canCheckout != true) {
+    if (!_enabled ||
+        (!_pending(kantinId) &&
+            _review?.groupFor(kantinId)?.canCheckout != true)) {
       return;
     }
     await Navigator.pushNamed(context, AppRoutes.checkout, arguments: kantinId);
@@ -276,12 +285,8 @@ class _KeranjangPageState extends State<KeranjangPage>
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Stable panel height independent of the number of kantin.
-        // Keep enough room for the main list on compact Android screens.
+        // The summary reserves one row for one kantin, and at most two.
         final compact = constraints.maxHeight < 360;
-        final panelHeight = (constraints.maxHeight * (compact ? 0.60 : 0.48))
-            .clamp(0.0, 242.0)
-            .toDouble();
         return Column(
           children: [
             if (_refreshing || _busy)
@@ -317,9 +322,10 @@ class _KeranjangPageState extends State<KeranjangPage>
                 ),
               ),
             ),
-            SizedBox(
-              height: panelHeight,
-              child: _summary(data, compact: compact),
+            _summary(
+              data,
+              compact: compact,
+              availableHeight: constraints.maxHeight,
             ),
           ],
         );
@@ -327,7 +333,15 @@ class _KeranjangPageState extends State<KeranjangPage>
     );
   }
 
+  int _groupTotal(CartGroup group) => _pending(group.kantinId)
+      ? group.lines.fold(
+          0,
+          (sum, line) => sum + line.saved.harga * line.saved.jumlah,
+        )
+      : group.total;
+
   Widget _group(CartGroup group) {
+    final pending = _pending(group.kantinId);
     return AppDecoratedCard(
       showBorder: true,
       padding: const EdgeInsets.all(10),
@@ -374,15 +388,19 @@ class _KeranjangPageState extends State<KeranjangPage>
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: group.canCheckout ? AppTheme.sage : Colors.white,
+                    color: group.canCheckout && !pending
+                        ? AppTheme.sage
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    group.canCheckout
+                    pending
+                        ? 'Tertunda'
+                        : group.canCheckout
                         ? 'Siap'
                         : (group.isKantinClosed ? 'Tutup' : 'Periksa'),
                     style: AppTypography.caption.copyWith(
-                      color: group.canCheckout
+                      color: group.canCheckout && !pending
                           ? AppTheme.success
                           : AppTheme.error,
                     ),
@@ -404,7 +422,7 @@ class _KeranjangPageState extends State<KeranjangPage>
                   child: Text('Subtotal kantin', style: AppTypography.caption),
                 ),
                 Text(
-                  MenuModel.rupiah(group.total),
+                  MenuModel.rupiah(_groupTotal(group)),
                   style: AppTypography.price.copyWith(color: AppTheme.accent),
                 ),
               ],
@@ -415,7 +433,17 @@ class _KeranjangPageState extends State<KeranjangPage>
     );
   }
 
-  Widget _summary(CartReview data, {required bool compact}) {
+  Widget _summary(
+    CartReview data, {
+    required bool compact,
+    required double availableHeight,
+  }) {
+    final rowHeight = MediaQuery.textScalerOf(context).scale(60) + 12;
+    final visibleRows = data.groups.length == 1 ? 1 : 2;
+    final desiredHeight = rowHeight * visibleRows + (visibleRows - 1) * 5;
+    final listHeight = desiredHeight
+        .clamp(0.0, availableHeight * (compact ? 0.45 : 0.55))
+        .toDouble();
     return Container(
       padding: EdgeInsets.fromLTRB(16, compact ? 4 : 10, 16, compact ? 4 : 10),
       decoration: const BoxDecoration(
@@ -430,6 +458,7 @@ class _KeranjangPageState extends State<KeranjangPage>
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!compact) ...[
@@ -447,7 +476,7 @@ class _KeranjangPageState extends State<KeranjangPage>
                     style: AppTypography.cardTitle,
                   ),
                 ),
-                if (data.groups.length > 1)
+                if (data.groups.length > 2)
                   const Icon(
                     Icons.unfold_more_rounded,
                     color: AppTheme.primary,
@@ -457,18 +486,22 @@ class _KeranjangPageState extends State<KeranjangPage>
             ),
             const SizedBox(height: 6),
           ],
-          Expanded(
+          SizedBox(
+            height: listHeight,
             child: Scrollbar(
               controller: _summaryScroll,
-              thumbVisibility: data.groups.length > 1,
+              thumbVisibility:
+                  desiredHeight > listHeight || data.groups.length > 2,
               child: ListView.separated(
                 controller: _summaryScroll,
                 primary: false,
                 padding: const EdgeInsets.only(right: 5),
                 itemCount: data.groups.length,
                 separatorBuilder: (context, index) => const SizedBox(height: 5),
-                itemBuilder: (context, index) =>
-                    _summaryRow(data.groups[index]),
+                itemBuilder: (context, index) => SizedBox(
+                  height: rowHeight,
+                  child: _summaryRow(data.groups[index]),
+                ),
               ),
             ),
           ),
@@ -500,7 +533,12 @@ class _KeranjangPageState extends State<KeranjangPage>
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    MenuModel.rupiah(data.total),
+                    MenuModel.rupiah(
+                      data.groups.fold<int>(
+                        0,
+                        (sum, group) => sum + _groupTotal(group),
+                      ),
+                    ),
                     textAlign: TextAlign.end,
                     style: AppTypography.price.copyWith(
                       color: AppTheme.primary,
@@ -516,7 +554,10 @@ class _KeranjangPageState extends State<KeranjangPage>
   }
 
   Widget _summaryRow(CartGroup group) {
-    final issue = group.checkoutIssue;
+    final pending = _pending(group.kantinId);
+    final issue = pending
+        ? 'Checkout belum terkonfirmasi'
+        : group.checkoutIssue;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -527,17 +568,18 @@ class _KeranjangPageState extends State<KeranjangPage>
         children: [
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   group.kantinName,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.cardTitle,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  MenuModel.rupiah(group.total),
+                  MenuModel.rupiah(_groupTotal(group)),
                   style: AppTypography.caption.copyWith(
                     color: AppTheme.primary,
                     fontWeight: FontWeight.w700,
@@ -546,6 +588,8 @@ class _KeranjangPageState extends State<KeranjangPage>
                 if (issue != null)
                   Text(
                     issue,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.caption.copyWith(
                       color: AppTheme.error,
                     ),
@@ -555,7 +599,7 @@ class _KeranjangPageState extends State<KeranjangPage>
           ),
           const SizedBox(width: 8),
           ElevatedButton(
-            onPressed: _enabled && group.canCheckout
+            onPressed: _enabled && (pending || group.canCheckout)
                 ? () => _openCheckout(group.kantinId)
                 : null,
             style: ElevatedButton.styleFrom(
@@ -563,7 +607,7 @@ class _KeranjangPageState extends State<KeranjangPage>
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
-            child: const Text('Checkout'),
+            child: Text(pending ? 'Periksa' : 'Checkout'),
           ),
         ],
       ),
@@ -572,8 +616,12 @@ class _KeranjangPageState extends State<KeranjangPage>
 
   Widget _line(CartLine line) {
     final saved = line.saved;
+    final pending = _pending(saved.kantinId);
+    final editable = _enabled && !pending;
     final menu = line.current?.menu;
-    final issue = line.issue;
+    final issue = pending ? null : line.issue;
+    final unitPrice = pending ? saved.harga : line.unitPrice;
+    final subtotal = unitPrice * saved.jumlah;
     return AppDecoratedCard(
       showBorder: true,
       padding: const EdgeInsets.all(12),
@@ -605,7 +653,7 @@ class _KeranjangPageState extends State<KeranjangPage>
                       style: AppTypography.cardTitle,
                     ),
                     const SizedBox(height: 4),
-                    if (line.priceChanged)
+                    if (!pending && line.priceChanged)
                       Text(
                         MenuModel.rupiah(saved.harga),
                         style: AppTypography.caption.copyWith(
@@ -614,14 +662,14 @@ class _KeranjangPageState extends State<KeranjangPage>
                         ),
                       ),
                     Text(
-                      MenuModel.rupiah(line.unitPrice),
+                      MenuModel.rupiah(unitPrice),
                       style: AppTypography.price.copyWith(
                         color: AppTheme.accent,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Subtotal: ${MenuModel.rupiah(line.subtotal)}',
+                      'Subtotal: ${MenuModel.rupiah(subtotal)}',
                       style: AppTypography.caption,
                     ),
                   ],
@@ -629,7 +677,7 @@ class _KeranjangPageState extends State<KeranjangPage>
               ),
               IconButton(
                 tooltip: 'Hapus menu',
-                onPressed: _enabled
+                onPressed: editable
                     ? () => _mutate(
                         () => CartService.remove(_owner!, saved.menuId),
                       )
@@ -653,9 +701,9 @@ class _KeranjangPageState extends State<KeranjangPage>
               ),
             ),
           ],
-          if (line.priceChanged && line.available)
+          if (!pending && line.priceChanged && line.available)
             TextButton(
-              onPressed: _enabled
+              onPressed: editable
                   ? () => _mutate(
                       () => CartService.acceptPrice(
                         _owner!,
@@ -672,7 +720,7 @@ class _KeranjangPageState extends State<KeranjangPage>
             children: [
               IconButton(
                 tooltip: 'Kurangi jumlah',
-                onPressed: _enabled && saved.jumlah > 1
+                onPressed: editable && saved.jumlah > 1
                     ? () => _mutate(
                         () => CartService.changeQuantity(
                           _owner!,
@@ -688,7 +736,7 @@ class _KeranjangPageState extends State<KeranjangPage>
               IconButton(
                 tooltip: 'Tambah jumlah',
                 onPressed:
-                    _enabled &&
+                    editable &&
                         line.available &&
                         !line.priceChanged &&
                         saved.jumlah < CartEntry.maxQuantity

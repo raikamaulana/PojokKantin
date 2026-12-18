@@ -17,8 +17,7 @@ import '../../core/theme.dart';
 import '../../shared/app_background.dart';
 import '../../shared/app_bottom_nav.dart';
 import '../../shared/app_decorated_card.dart';
-import '../../shared/cart_snapshot_builder.dart';
-import '../../shared/home_activity_card.dart';
+import '../../shared/home_activity_panel.dart';
 import '../../shared/app_drawer.dart';
 import '../../shared/app_empty_state.dart';
 import '../../shared/app_header.dart';
@@ -351,24 +350,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildCartReminder() {
-    return CartSnapshotBuilder(
-      builder: (context, cart) {
-        if (cart == null || cart.entries.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        return HomeActivityCard(
-          icon: Icons.shopping_cart_outlined,
-          title: 'Masih ada menu di keranjang',
-          subtitle: '${cart.itemCount} pcs • ${cart.kantinIds.length} kantin',
-          onTap: () {
-            Navigator.pushNamed(context, AppRoutes.keranjang);
-          },
-        );
-      },
-    );
-  }
-
   Widget _buildSearchBar() {
     return TextField(
       controller: _searchController,
@@ -486,135 +467,138 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             ),
           ),
-          Column(
-            children: [
-              Expanded(
-                child: SafeArea(
-                  child: RefreshIndicator(
-                    onRefresh: _refreshAll,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(AppSpacing.pagePadding),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 960),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildGreeting(),
-                              const SizedBox(height: 20),
-                              _buildSearchBar(),
-                              const SizedBox(height: 20),
-                              _buildWelcomeBanner(),
-                              const SizedBox(height: AppSpacing.sectionGap),
-                              Row(
-                                children: [
-                                  const Expanded(
-                                    child: Text(
-                                      'Kantin Kampus',
-                                      style: AppTypography.sectionTitle,
+          LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                Expanded(
+                  child: SafeArea(
+                    child: RefreshIndicator(
+                      onRefresh: _refreshAll,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildGreeting(),
+                                const SizedBox(height: 20),
+                                _buildSearchBar(),
+                                const SizedBox(height: 20),
+                                _buildWelcomeBanner(),
+                                const SizedBox(height: AppSpacing.sectionGap),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Kantin Kampus',
+                                        style: AppTypography.sectionTitle,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => _openCatalog(),
+                                      child: const Text('Lihat Semua'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Jelajahi kantin terdaftar di sekitar kampus.',
+                                ),
+                                const SizedBox(height: 12),
+                                if (_catalogLoading &&
+                                    filteredKantin.isEmpty &&
+                                    _catalogError == null)
+                                  const Padding(
+                                    padding: EdgeInsets.all(20),
+                                    child: AppLoading(
+                                      message: 'Memuat kantin...',
+                                    ),
+                                  )
+                                else if (_catalogError != null)
+                                  AppErrorState(
+                                    message: _catalogError!,
+                                    onRetry: _loadKantins,
+                                  )
+                                else if (filteredKantin.isEmpty)
+                                  AppEmptyState(
+                                    icon: Icons.storefront_outlined,
+                                    title: query.isEmpty
+                                        ? 'Belum Ada Kantin'
+                                        : 'Kantin Tidak Ditemukan',
+                                    description: query.isEmpty
+                                        ? 'Kantin yang terdaftar akan tampil di sini.'
+                                        : 'Coba gunakan kata kunci lain.',
+                                  )
+                                else
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (
+                                          var index = 0;
+                                          index < filteredKantin.length;
+                                          index++
+                                        ) ...[
+                                          if (index > 0)
+                                            const SizedBox(width: 12),
+                                          _HomeKantinCard(
+                                            kantin: filteredKantin[index],
+                                            onTap: () => _openCatalog(
+                                              filteredKantin[index].id,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: () => _openCatalog(),
-                                    child: const Text('Lihat Semua'),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Jelajahi kantin terdaftar di sekitar kampus.',
-                              ),
-                              const SizedBox(height: 12),
-                              if (_catalogLoading &&
-                                  filteredKantin.isEmpty &&
-                                  _catalogError == null)
-                                const Padding(
-                                  padding: EdgeInsets.all(20),
-                                  child: AppLoading(
-                                    message: 'Memuat kantin...',
-                                  ),
-                                )
-                              else if (_catalogError != null)
-                                AppErrorState(
-                                  message: _catalogError!,
-                                  onRetry: _loadKantins,
-                                )
-                              else if (filteredKantin.isEmpty)
-                                AppEmptyState(
-                                  icon: Icons.storefront_outlined,
-                                  title: query.isEmpty
-                                      ? 'Belum Ada Kantin'
-                                      : 'Kantin Tidak Ditemukan',
-                                  description: query.isEmpty
-                                      ? 'Kantin yang terdaftar akan tampil di sini.'
-                                      : 'Coba gunakan kata kunci lain.',
-                                )
-                              else
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (
-                                        var index = 0;
-                                        index < filteredKantin.length;
-                                        index++
-                                      ) ...[
-                                        if (index > 0)
-                                          const SizedBox(width: 12),
-                                        _HomeKantinCard(
-                                          kantin: filteredKantin[index],
-                                          onTap: () => _openCatalog(
-                                            filteredKantin[index].id,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
+                                const SizedBox(height: AppSpacing.sectionGap),
+                                const AppSectionHeader(
+                                  title: 'Pilihan Menu',
+                                  subtitle:
+                                      'Temukan makanan dan minuman favoritmu.',
                                 ),
-                              const SizedBox(height: AppSpacing.sectionGap),
-                              const AppSectionHeader(
-                                title: 'Pilihan Menu',
-                                subtitle:
-                                    'Temukan makanan dan minuman favoritmu.',
-                              ),
-                              const SizedBox(height: 12),
-                              if (_catalogLoading && _menus.isEmpty)
-                                const AppLoading(message: 'Memuat menu...')
-                              else if (_catalogError != null ||
-                                  _menuError != null)
-                                AppErrorState(
-                                  message:
-                                      _menuError ??
-                                      'Gagal memuat katalog menu.',
-                                  onRetry: _loadKantins,
-                                )
-                              else
-                                CatalogMenuGrid(
-                                  key: ValueKey(_catalogOwner),
-                                  menus:
-                                      _catalogOwner ==
-                                          AuthService.currentUser?.id
-                                      ? _menus
-                                      : const <CatalogMenu>[],
-                                  query: query,
-                                  onTap: _openMenu,
-                                ),
-                              const SizedBox(height: 20),
-                            ],
+                                const SizedBox(height: 12),
+                                if (_catalogLoading && _menus.isEmpty)
+                                  const AppLoading(message: 'Memuat menu...')
+                                else if (_catalogError != null ||
+                                    _menuError != null)
+                                  AppErrorState(
+                                    message:
+                                        _menuError ??
+                                        'Gagal memuat katalog menu.',
+                                    onRetry: _loadKantins,
+                                  )
+                                else
+                                  CatalogMenuGrid(
+                                    key: ValueKey(_catalogOwner),
+                                    menus:
+                                        _catalogOwner ==
+                                            AuthService.currentUser?.id
+                                        ? _menus
+                                        : const <CatalogMenu>[],
+                                    query: query,
+                                    onTap: _openMenu,
+                                  ),
+                                const SizedBox(height: 20),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              // Keep the activity outside the scrollable catalogue, so the
-              // banner and last menu card never overlap.
-              if (!keyboardVisible) _buildCartReminder(),
-            ],
+                // Keep the activity outside the scrollable catalogue, so the
+                // banner and last menu card never overlap.
+                if (!keyboardVisible && constraints.maxHeight >= 100)
+                  HomeActivityPanel(availableHeight: constraints.maxHeight),
+              ],
+            ),
           ),
         ],
       ),
