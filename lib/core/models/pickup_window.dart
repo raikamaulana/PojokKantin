@@ -7,9 +7,11 @@ class PickupWindow {
 
   static const _offset = Duration(hours: 7);
   static const minimumLead = Duration(minutes: 15);
-  static const outsideLimit = Duration(minutes: 30);
+  static const outsideMinimumLead = Duration(minutes: 10);
+  static const outsideLimit = Duration(minutes: 15);
 
-  DateTime get minimum => now.add(minimumLead);
+  DateTime get minimum =>
+      now.add(outsideHours ? outsideMinimumLead : minimumLead);
   final DateTime now, maximum;
   final bool outsideHours;
 
@@ -76,7 +78,7 @@ class PickupWindow {
   bool contains(DateTime pickup) =>
       !pickup.isBefore(minimum) && !pickup.isAfter(maximum);
 
-  /// Minute precision choices, with a 15-minute preparation lead.
+  /// Minute precision choices, with the applicable preparation lead.
   List<DateTime> get choices {
     final earliest = minimum;
     var first = DateTime.utc(

@@ -130,6 +130,8 @@ class OrderService {
     'Waktu pengambilan tidak boleh melewati jam tutup kantin.',
     'Kantin buka di luar jam operasional. Pengambilan maksimal 30 menit dari sekarang.',
     'Waktu pengambilan minimal 15 menit dari sekarang.',
+    'Kantin buka di luar jam operasional. Pengambilan minimal 10 menit dari sekarang.',
+    'Kantin buka di luar jam operasional. Pengambilan maksimal 15 menit dari sekarang.',
     'Kantin buka di luar jam operasional. Pengambilan maksimal 10 menit dari sekarang.',
     'Menu tidak ditemukan.',
     'Satu pesanan hanya boleh berasal dari satu kantin.',

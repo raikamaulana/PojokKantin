@@ -152,7 +152,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (choices.isEmpty) {
       setState(
         () => _notice =
-            'Tidak ada waktu pengambilan yang memenuhi minimal 15 menit. Pilih kantin lain atau coba nanti.',
+            'Tidak ada waktu pengambilan yang memenuhi batas persiapan kantin. Pilih kantin lain atau coba nanti.',
       );
       return;
     }
@@ -220,7 +220,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     try {
       final window = _window(draft);
       return window.outsideHours
-          ? 'Kantin buka di luar jam operasional. Pengambilan 15–30 menit dari sekarang, tetap hari ini.'
+          ? 'Kantin buka di luar jam operasional. Pengambilan 10–15 menit dari sekarang, tetap hari ini.'
           : 'Minimal 15 menit dari sekarang, paling lambat ${_timeText(window.maximum)}.';
     } on CartException catch (e) {
       return e.message;
@@ -562,7 +562,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             minLines: 2,
             maxLines: 4,
             decoration: const InputDecoration(
-              hintText: 'Contoh: Makan ditempat/dibungkus, sambelnya lebihin, pedes sedang, dll.',
+              hintText: 'Contoh: Ayam geprek tidak pedas, es teh tanpa gula.',
               filled: true,
               fillColor: Colors.white,
             ),

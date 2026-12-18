@@ -53,6 +53,7 @@ class RouteGuard {
     AppRoutes.adminLokasi,
     AppRoutes.adminKantinDetail,
     AppRoutes.adminStatusRequests,
+    AppRoutes.adminOrders,
   };
 
   // Halaman profil bersama.

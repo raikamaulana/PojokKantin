@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 
 import 'admin_dashboard_page.dart';
+import 'admin_order_monitor_page.dart';
 import 'admin_kantin_management_page.dart';
 import 'kantin_history_page.dart';
 import 'kantin_dashboard_page.dart';
@@ -34,6 +35,7 @@ class KantinRoutes {
 
     // Dashboard admin.
     AppRoutes.adminDashboard: (context) => const AdminDashboardPage(),
+    AppRoutes.adminOrders: (context) => const AdminOrderMonitorPage(),
 
     // Pengajuan kantin admin.
     AppRoutes.adminPengajuan: (context) => const AdminPengajuanPage(),

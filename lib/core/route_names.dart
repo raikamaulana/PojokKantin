@@ -26,6 +26,7 @@ class AppRoutes {
   static const String adminKantin = '/admin/kantin';
   static const String adminKantinDetail = '/admin/kantin/detail';
   static const String adminLokasi = '/admin/lokasi';
+  static const String adminOrders = '/admin/orders';
 
   // Raika — Menu & Beranda
   static const String home = '/home';

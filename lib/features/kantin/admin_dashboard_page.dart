@@ -60,7 +60,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   void _onProfileChanged() {
-    if (mounted) _load();
+    if (mounted) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -69,11 +71,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     setState(() {
       _loading = true;
       _error = null;
-      if (_data?.profile.id != userId) _data = null;
+      if (_data?.profile.id != userId) {
+        _data = null;
+      }
     });
     try {
       final profile = await ProfileService.getMyProfile();
-      if (!mounted || requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) {
+        return;
+      }
       if (userId == null ||
           profile.id != userId ||
           !profile.isAdmin ||
@@ -82,13 +88,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       }
       final kantins = await KantinService.getAdminKantins();
       final slots = await KantinService.getSlots();
-      if (!mounted || requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) {
+        return;
+      }
       if (AuthService.currentUser?.id != userId) {
         throw StateError('Session pengguna berubah.');
       }
       setState(() => _data = _DashboardData(profile, kantins, slots));
     } catch (error) {
-      if (!mounted || requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) {
+        return;
+      }
       debugPrint('[AdminDashboard] ${error.runtimeType}');
       setState(() {
         _data = null;
@@ -103,7 +113,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   Future<void> _open(String route) async {
     await Navigator.pushNamed(context, route);
-    if (mounted) await _load();
+    if (mounted) {
+      await _load();
+    }
   }
 
   @override
@@ -185,6 +197,19 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                               subtitle:
                                   'Kelola permintaan perubahan status kantin',
                               route: AppRoutes.adminStatusRequests,
+                            ),
+                            const SizedBox(height: AppSpacing.sectionGap),
+                            const AppSectionHeader(
+                              title: 'Manajemen Transaksi',
+                              subtitle: 'Pantau pesanan dan pembayaran kantin.',
+                            ),
+                            const SizedBox(height: 12),
+                            _shortcut(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'Monitoring Transaksi',
+                              subtitle:
+                                  'Riwayat, pembayaran, pembatalan dan refund',
+                              route: AppRoutes.adminOrders,
                             ),
                             const SizedBox(height: 16),
                           ],

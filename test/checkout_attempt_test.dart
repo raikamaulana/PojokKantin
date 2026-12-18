@@ -133,7 +133,7 @@ void main() {
     expect(window.choices.last, window.maximum);
   });
 
-  test('outside hours, open override allows 15 to 30 minutes', () {
+  test('outside hours, open override allows 10 to 15 minutes', () {
     final now = DateTime.utc(2026, 12, 18, 11, 3, 30);
     final window = PickupWindow.forHours(
       now: now,
@@ -141,11 +141,36 @@ void main() {
       closes: '16:00',
     );
     expect(window.outsideHours, isTrue);
-    expect(window.maximum, now.add(const Duration(minutes: 30)));
-    expect(window.choices.length, 14);
-    expect(window.contains(now.add(const Duration(minutes: 14))), isFalse);
+    expect(window.maximum, now.add(const Duration(minutes: 15)));
+    expect(window.choices.length, 4);
+    expect(window.contains(now.add(const Duration(minutes: 9))), isFalse);
+    expect(window.contains(now.add(const Duration(minutes: 10))), isTrue);
     expect(window.contains(now.add(const Duration(minutes: 15))), isTrue);
-    expect(window.contains(now.add(const Duration(minutes: 31))), isFalse);
+    expect(window.contains(now.add(const Duration(minutes: 16))), isFalse);
+  });
+
+  test('manual open before opening time has outside window', () {
+    final now = DateTime.utc(2026, 12, 17, 23, 30); // 06:30 WIB
+    final window = PickupWindow.forHours(
+      now: now,
+      opens: '07:00',
+      closes: '16:00',
+    );
+    expect(window.outsideHours, isTrue);
+    expect(window.minimum, now.add(const Duration(minutes: 10)));
+    expect(window.maximum, now.add(const Duration(minutes: 15)));
+  });
+
+  test('exact closing time uses outside window', () {
+    final now = DateTime.utc(2026, 12, 18, 9);
+    final window = PickupWindow.forHours(
+      now: now,
+      opens: '07:00',
+      closes: '16:00',
+    );
+    expect(window.outsideHours, isTrue);
+    expect(window.minimum, now.add(const Duration(minutes: 10)));
+    expect(window.maximum, now.add(const Duration(minutes: 15)));
   });
 
   test('midnight in WIB remains same day only', () {

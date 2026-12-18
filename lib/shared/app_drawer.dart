@@ -36,7 +36,9 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   void _onProfileChanged() {
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     _loadProfile();
   }
 
@@ -98,7 +100,9 @@ class _AppDrawerState extends State<AppDrawer> {
 
     navigator.pop();
 
-    if (currentRoute == routeName) return;
+    if (currentRoute == routeName) {
+      return;
+    }
 
     navigator.pushNamed(routeName);
   }
@@ -323,6 +327,13 @@ class _AppDrawerState extends State<AppDrawer> {
                           title: 'Kelola Lokasi Kantin',
                           onTap: () =>
                               _navigate(context, AppRoutes.adminLokasi),
+                        ),
+                        _sectionLabel('TRANSAKSI'),
+                        _menuTile(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Monitoring Transaksi',
+                          onTap: () =>
+                              _navigate(context, AppRoutes.adminOrders),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -598,7 +609,9 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   String _capitalize(String value) {
-    if (value.isEmpty) return value;
+    if (value.isEmpty) {
+      return value;
+    }
 
     return value[0].toUpperCase() + value.substring(1);
   }
