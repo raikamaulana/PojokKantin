@@ -1,11 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 class AppTypography {
   AppTypography._();
 
-  static const String headingFont =
-      'PlusJakartaSans';
+  static const String headingFont = 'PlusJakartaSans';
 
   static const String bodyFont = 'Poppins';
 
@@ -105,14 +103,11 @@ class AppTypography {
       displaySmall: base.displaySmall?.merge(hero),
 
       headlineLarge: base.headlineLarge?.merge(hero),
-      headlineMedium:
-          base.headlineMedium?.merge(pageTitle),
-      headlineSmall:
-          base.headlineSmall?.merge(pageTitle),
+      headlineMedium: base.headlineMedium?.merge(pageTitle),
+      headlineSmall: base.headlineSmall?.merge(pageTitle),
 
       titleLarge: base.titleLarge?.merge(pageTitle),
-      titleMedium:
-          base.titleMedium?.merge(sectionTitle),
+      titleMedium: base.titleMedium?.merge(sectionTitle),
       titleSmall: base.titleSmall?.merge(cardTitle),
 
       bodyLarge: base.bodyLarge?.merge(body),

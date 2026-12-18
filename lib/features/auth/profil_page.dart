@@ -22,8 +22,7 @@ class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});
 
   @override
-  State<ProfilPage> createState() =>
-      _ProfilPageState();
+  State<ProfilPage> createState() => _ProfilPageState();
 }
 
 class _ProfilPageState extends State<ProfilPage> {
@@ -50,8 +49,7 @@ class _ProfilPageState extends State<ProfilPage> {
     try {
       final userId = AuthService.currentUser?.id;
 
-      final profile =
-          await ProfileService.getMyProfile();
+      final profile = await ProfileService.getMyProfile();
 
       if (!mounted) return;
 
@@ -59,8 +57,7 @@ class _ProfilPageState extends State<ProfilPage> {
       // permintaan profil sedang berlangsung.
       if (AuthService.currentUser?.id != userId) {
         setState(() {
-          _errorMessage =
-              'Session pengguna telah berubah.';
+          _errorMessage = 'Session pengguna telah berubah.';
         });
         return;
       }
@@ -88,10 +85,7 @@ class _ProfilPageState extends State<ProfilPage> {
   // Membuka Edit Profil, kemudian mengambil
   // kembali data terbaru ketika halaman ditutup.
   Future<void> _openEditProfile() async {
-    await Navigator.pushNamed(
-      context,
-      AppRoutes.profilEdit,
-    );
+    await Navigator.pushNamed(context, AppRoutes.profilEdit);
 
     if (!mounted) return;
 
@@ -113,8 +107,7 @@ class _ProfilPageState extends State<ProfilPage> {
         title: const Text('Profil Saya'),
         actions: [
           IconButton(
-            onPressed:
-                _isLoading ? null : _loadProfile,
+            onPressed: _isLoading ? null : _loadProfile,
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Muat ulang profil',
           ),
@@ -127,28 +120,24 @@ class _ProfilPageState extends State<ProfilPage> {
 
         child: SafeArea(
           child: _isLoading
-              ? const AppLoading(
-                  message: 'Memuat profilmu...',
-                )
+              ? const AppLoading(message: 'Memuat profilmu...')
               : _errorMessage != null
-                  ? _buildError()
-                  : _profile == null
-                      ? AppErrorState(
-                          title: 'Profil Tidak Tersedia',
-                          message:
-                              'Informasi profil belum tersedia.',
-                          onRetry: _loadProfile,
-                        )
-                      : _buildProfile(_profile!),
+              ? _buildError()
+              : _profile == null
+              ? AppErrorState(
+                  title: 'Profil Tidak Tersedia',
+                  message: 'Informasi profil belum tersedia.',
+                  onRetry: _loadProfile,
+                )
+              : _buildProfile(_profile!),
         ),
       ),
     );
   }
-  
+
   // Tampilan utama halaman profil.
   Widget _buildProfile(UserProfile profile) {
-    final isEmailVerified =
-        AuthService.currentUser?.emailConfirmedAt != null;
+    final isEmailVerified = AuthService.currentUser?.emailConfirmedAt != null;
 
     return RefreshIndicator(
       onRefresh: _loadProfile,
@@ -156,19 +145,14 @@ class _ProfilPageState extends State<ProfilPage> {
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
 
-        padding: const EdgeInsets.all(
-          AppSpacing.pagePadding,
-        ),
+        padding: const EdgeInsets.all(AppSpacing.pagePadding),
 
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 600,
-            ),
+            constraints: const BoxConstraints(maxWidth: 600),
 
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
 
               children: [
                 // Hero profile card.
@@ -178,8 +162,7 @@ class _ProfilPageState extends State<ProfilPage> {
 
                 // Ringkasan status akun.
                 Row(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     Expanded(
@@ -222,14 +205,11 @@ class _ProfilPageState extends State<ProfilPage> {
                   ],
                 ),
 
-                const SizedBox(
-                  height: AppSpacing.sectionGap,
-                ),
+                const SizedBox(height: AppSpacing.sectionGap),
 
                 const AppSectionHeader(
                   title: 'Informasi Pribadi',
-                  subtitle:
-                      'Detail informasi akunmu.',
+                  subtitle: 'Detail informasi akunmu.',
                 ),
 
                 const SizedBox(height: 12),
@@ -296,9 +276,7 @@ class _ProfilPageState extends State<ProfilPage> {
                   ),
                 ),
 
-                const SizedBox(
-                  height: AppSpacing.sectionGap,
-                ),
+                const SizedBox(height: AppSpacing.sectionGap),
 
                 FilledButton.icon(
                   onPressed: _openEditProfile,
@@ -318,9 +296,7 @@ class _ProfilPageState extends State<ProfilPage> {
 
                 OutlinedButton.icon(
                   onPressed: () {
-                    LogoutHelper.confirmAndLogout(
-                      context,
-                    );
+                    LogoutHelper.confirmAndLogout(context);
                   },
 
                   icon: const Icon(Icons.logout_rounded),
@@ -328,9 +304,7 @@ class _ProfilPageState extends State<ProfilPage> {
 
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.error,
-                    side: const BorderSide(
-                      color: AppTheme.error,
-                    ),
+                    side: const BorderSide(color: AppTheme.error),
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
@@ -372,9 +346,7 @@ class _ProfilPageState extends State<ProfilPage> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.white.withValues(
-                  alpha: 0.65,
-                ),
+                color: Colors.white.withValues(alpha: 0.65),
                 width: 2,
               ),
             ),
@@ -401,8 +373,7 @@ class _ProfilPageState extends State<ProfilPage> {
             ),
           ),
 
-          if (profile.username != null &&
-              profile.username!.isNotEmpty) ...[
+          if (profile.username != null && profile.username!.isNotEmpty) ...[
             const SizedBox(height: 4),
 
             Text(
@@ -425,15 +396,10 @@ class _ProfilPageState extends State<ProfilPage> {
 
             children: [
               if (profile.identitas != null)
-                _profileBadge(
-                  profile.identityLabel,
-                ),
+                _profileBadge(profile.identityLabel),
 
-              if (profile.isPenjual ||
-                  profile.isAdmin)
-                _profileBadge(
-                  profile.roleLabel,
-                ),
+              if (profile.isPenjual || profile.isAdmin)
+                _profileBadge(profile.roleLabel),
             ],
           ),
         ],
@@ -456,8 +422,7 @@ class _ProfilPageState extends State<ProfilPage> {
       padding: const EdgeInsets.all(14),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
           Container(
@@ -465,17 +430,11 @@ class _ProfilPageState extends State<ProfilPage> {
             height: 42,
 
             decoration: BoxDecoration(
-              color: Colors.white.withValues(
-                alpha: 0.65,
-              ),
+              color: Colors.white.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(12),
             ),
 
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 24,
-            ),
+            child: Icon(icon, color: iconColor, size: 24),
           ),
 
           const SizedBox(height: 12),
@@ -505,23 +464,14 @@ class _ProfilPageState extends State<ProfilPage> {
   // Badge identitas dan role pengguna.
   Widget _profileBadge(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
 
       decoration: BoxDecoration(
-        color: Colors.white.withValues(
-          alpha: 0.16,
-        ),
+        color: Colors.white.withValues(alpha: 0.16),
 
         borderRadius: BorderRadius.circular(20),
 
-        border: Border.all(
-          color: Colors.white.withValues(
-            alpha: 0.24,
-          ),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
       ),
 
       child: Text(
@@ -534,7 +484,7 @@ class _ProfilPageState extends State<ProfilPage> {
       ),
     );
   }
-  
+
   // Baris informasi pribadi.
   Widget _infoTile({
     required IconData icon,
@@ -542,9 +492,7 @@ class _ProfilPageState extends State<ProfilPage> {
     required String? value,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 13,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 13),
 
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,19 +507,14 @@ class _ProfilPageState extends State<ProfilPage> {
               borderRadius: BorderRadius.circular(12),
             ),
 
-            child: Icon(
-              icon,
-              color: AppTheme.primary,
-              size: 21,
-            ),
+            child: Icon(icon, color: AppTheme.primary, size: 21),
           ),
 
           const SizedBox(width: 12),
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
                 Text(
@@ -608,16 +551,13 @@ class _ProfilPageState extends State<ProfilPage> {
           children: [
             AppErrorState(
               title: 'Gagal Memuat Profil',
-              message: _errorMessage ??
-                  'Periksa koneksi internetmu.',
+              message: _errorMessage ?? 'Periksa koneksi internetmu.',
               onRetry: _loadProfile,
             ),
 
             TextButton.icon(
               onPressed: () {
-                LogoutHelper.confirmAndLogout(
-                  context,
-                );
+                LogoutHelper.confirmAndLogout(context);
               },
               icon: const Icon(Icons.logout_rounded),
               label: const Text('Keluar Akun'),

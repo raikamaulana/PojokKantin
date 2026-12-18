@@ -30,19 +30,20 @@ class AppTheme {
   static const Color info = Color(0xFF427BB8);
 
   static ThemeData get lightTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: primary,
-      onPrimary: Colors.white,
-      secondary: accent,
-      onSecondary: Colors.white,
-      primaryContainer: tint,
-      surface: surface,
-      onSurface: textPrimary,
-      outline: divider,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: primary,
+          onPrimary: Colors.white,
+          secondary: accent,
+          onSecondary: Colors.white,
+          primaryContainer: tint,
+          surface: surface,
+          onSurface: textPrimary,
+          outline: divider,
+        );
 
     final theme = ThemeData(
       useMaterial3: true,
@@ -74,9 +75,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: surface,
         elevation: 1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -112,10 +111,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: primary,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: primary, width: 2),
         ),
       ),
 
@@ -130,11 +126,9 @@ class AppTheme {
         foregroundColor: Colors.white,
       ),
 
-          dividerColor: divider,
-        );
+      dividerColor: divider,
+    );
 
-        return theme.copyWith(
-          textTheme: AppTypography.apply(theme.textTheme),
-        );
-      }
+    return theme.copyWith(textTheme: AppTypography.apply(theme.textTheme));
+  }
 }

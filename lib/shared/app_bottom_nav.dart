@@ -25,18 +25,16 @@ class AppBottomNav extends StatelessWidget {
       (route) => route.isFirst,
     );
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         systemNavigationBarColor: Colors.white,
 
-        systemNavigationBarDividerColor:
-            Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
 
-        systemNavigationBarIconBrightness:
-            Brightness.dark,
+        systemNavigationBarIconBrightness: Brightness.dark,
 
         systemNavigationBarContrastEnforced: false,
       ),
@@ -61,13 +59,9 @@ class AppBottomNav extends StatelessWidget {
             selectedFontSize: 12,
             unselectedFontSize: 12,
 
-            selectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
 
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
 
             items: const [
               BottomNavigationBarItem(

@@ -1,4 +1,3 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -31,9 +30,7 @@ class StorageService {
   }
 
   // Menghasilkan path unik berdasarkan akun aktif.
-  static String createImagePath({
-    required String ownerId,
-  }) {
+  static String createImagePath({required String ownerId}) {
     if (AuthService.currentUser?.id != ownerId) {
       throw StateError('Session pengguna tidak sesuai.');
     }
@@ -55,8 +52,7 @@ class StorageService {
 
     final config = ImageConfig.forType(type);
 
-    if (image.bytes.isEmpty ||
-        image.sizeBytes > config.maxBytes) {
+    if (image.bytes.isEmpty || image.sizeBytes > config.maxBytes) {
       throw StateError('Ukuran gambar tidak valid.');
     }
 
@@ -74,9 +70,7 @@ class StorageService {
   }
 
   // Membuat URL sementara untuk foto profil private.
-  static Future<String> getProfileSignedUrl(
-    String path,
-  ) async {
+  static Future<String> getProfileSignedUrl(String path) async {
     return await SupabaseService.client.storage
         .from(profileBucket)
         .createSignedUrl(path, 900);
@@ -88,9 +82,7 @@ class StorageService {
     required String path,
   }) {
     if (type == AppImageType.profile) {
-      throw ArgumentError(
-        'Foto profil harus menggunakan signed URL.',
-      );
+      throw ArgumentError('Foto profil harus menggunakan signed URL.');
     }
 
     return SupabaseService.client.storage
@@ -109,8 +101,6 @@ class StorageService {
       throw StateError('Session pengguna tidak sesuai.');
     }
 
-    await SupabaseService.client.storage
-        .from(bucketFor(type))
-        .remove([path]);
+    await SupabaseService.client.storage.from(bucketFor(type)).remove([path]);
   }
 }

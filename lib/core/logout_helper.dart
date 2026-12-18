@@ -8,17 +8,12 @@ class LogoutHelper {
 
   static bool _isLoggingOut = false;
 
-  static Future<void> confirmAndLogout(
-    BuildContext context,
-  ) async {
+  static Future<void> confirmAndLogout(BuildContext context) async {
     if (_isLoggingOut) return;
 
     _isLoggingOut = true;
 
-    final navigator = Navigator.of(
-      context,
-      rootNavigator: true,
-    );
+    final navigator = Navigator.of(context, rootNavigator: true);
 
     final messenger = ScaffoldMessenger.of(context);
 
@@ -57,10 +52,7 @@ class LogoutHelper {
 
       if (!navigator.mounted) return;
 
-      navigator.pushNamedAndRemoveUntil(
-        AppRoutes.login,
-        (route) => false,
-      );
+      navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
     } catch (_) {
       if (messenger.mounted) {
         messenger.showSnackBar(

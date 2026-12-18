@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/models/image_config.dart';
@@ -28,12 +27,10 @@ class AppNetworkImage extends StatefulWidget {
   });
 
   @override
-  State<AppNetworkImage> createState() =>
-      _AppNetworkImageState();
+  State<AppNetworkImage> createState() => _AppNetworkImageState();
 }
 
-class _AppNetworkImageState
-    extends State<AppNetworkImage> {
+class _AppNetworkImageState extends State<AppNetworkImage> {
   Future<String?>? _imageUrlFuture;
 
   @override
@@ -43,13 +40,10 @@ class _AppNetworkImageState
   }
 
   @override
-  void didUpdateWidget(
-    covariant AppNetworkImage oldWidget,
-  ) {
+  void didUpdateWidget(covariant AppNetworkImage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.path != widget.path ||
-        oldWidget.type != widget.type) {
+    if (oldWidget.path != widget.path || oldWidget.type != widget.type) {
       _prepareImage();
     }
   }
@@ -66,14 +60,10 @@ class _AppNetworkImageState
     }
 
     if (widget.type == AppImageType.profile) {
-      return await StorageService
-          .getProfileSignedUrl(path);
+      return await StorageService.getProfileSignedUrl(path);
     }
 
-    return StorageService.getPublicImageUrl(
-      type: widget.type,
-      path: path,
-    );
+    return StorageService.getPublicImageUrl(type: widget.type, path: path);
   }
 
   IconData get _defaultIcon {
@@ -89,9 +79,7 @@ class _AppNetworkImageState
     }
   }
 
-  Widget _placeholder({
-    bool isLoading = false,
-  }) {
+  Widget _placeholder({bool isLoading = false}) {
     return Container(
       color: widget.backgroundColor,
       alignment: Alignment.center,
@@ -123,13 +111,11 @@ class _AppNetworkImageState
         future: _imageUrlFuture,
 
         builder: (context, snapshot) {
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return _placeholder(isLoading: true);
           }
 
-          if (snapshot.hasError ||
-              snapshot.data == null) {
+          if (snapshot.hasError || snapshot.data == null) {
             return _placeholder();
           }
 
@@ -140,11 +126,7 @@ class _AppNetworkImageState
             height: widget.height,
             fit: widget.fit,
 
-            loadingBuilder: (
-              context,
-              child,
-              loadingProgress,
-            ) {
+            loadingBuilder: (context, child, loadingProgress) {
               if (loadingProgress == null) {
                 return child;
               }
@@ -152,11 +134,7 @@ class _AppNetworkImageState
               return _placeholder(isLoading: true);
             },
 
-            errorBuilder: (
-              context,
-              error,
-              stackTrace,
-            ) {
+            errorBuilder: (context, error, stackTrace) {
               return _placeholder();
             },
           );

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/app_gradients.dart';
@@ -44,10 +43,7 @@ class AppEmptyState extends StatelessWidget {
                     height: 130,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppTheme.tint,
-                        width: 2,
-                      ),
+                      border: Border.all(color: AppTheme.tint, width: 2),
                     ),
                   ),
 
@@ -59,29 +55,19 @@ class AppEmptyState extends StatelessWidget {
                       gradient: AppGradients.blush,
                     ),
 
-                    child: Icon(
-                      icon,
-                      size: 52,
-                      color: AppTheme.primary,
-                    ),
+                    child: Icon(icon, size: 52, color: AppTheme.primary),
                   ),
 
                   Positioned(
                     top: 12,
                     right: 14,
-                    child: _dot(
-                      12,
-                      AppTheme.peach,
-                    ),
+                    child: _dot(12, AppTheme.peach),
                   ),
 
                   Positioned(
                     bottom: 15,
                     left: 8,
-                    child: _dot(
-                      8,
-                      AppTheme.accent,
-                    ),
+                    child: _dot(8, AppTheme.accent),
                   ),
 
                   const Positioned(
@@ -112,19 +98,13 @@ class AppEmptyState extends StatelessWidget {
             Text(
               description,
               textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(
-                color: AppTheme.textSecondary,
-              ),
+              style: AppTypography.body.copyWith(color: AppTheme.textSecondary),
             ),
 
-            if (actionLabel != null &&
-                onAction != null) ...[
+            if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 24),
 
-              FilledButton(
-                onPressed: onAction,
-                child: Text(actionLabel!),
-              ),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),
@@ -136,10 +116,7 @@ class AppEmptyState extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

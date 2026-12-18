@@ -1,91 +1,53 @@
 import 'package:flutter/material.dart';
 
-enum AppCardVariant {
-  white,
-  maroon,
-  peach,
-  sage,
-  blush,
-  cream,
-  lavender,
-}
+enum AppCardVariant { white, maroon, peach, sage, blush, cream, lavender }
 
 class AppGradients {
   AppGradients._();
 
-  static const LinearGradient maroon =
-      LinearGradient(
+  static const LinearGradient maroon = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF590D18),
-      Color(0xFFAA263D),
-    ],
+    colors: [Color(0xFF590D18), Color(0xFFAA263D)],
   );
 
-  static const LinearGradient peach =
-      LinearGradient(
+  static const LinearGradient peach = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFFFF3E8),
-      Color(0xFFF5C9AE),
-    ],
+    colors: [Color(0xFFFFF3E8), Color(0xFFF5C9AE)],
   );
 
-  static const LinearGradient sage =
-      LinearGradient(
+  static const LinearGradient sage = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFF1F7ED),
-      Color(0xFFCCDCC6),
-    ],
+    colors: [Color(0xFFF1F7ED), Color(0xFFCCDCC6)],
   );
 
-  static const LinearGradient blush =
-      LinearGradient(
+  static const LinearGradient blush = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFFFF5F6),
-      Color(0xFFEDCAD4),
-    ],
+    colors: [Color(0xFFFFF5F6), Color(0xFFEDCAD4)],
   );
 
-  static const LinearGradient cream =
-      LinearGradient(
+  static const LinearGradient cream = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFFFFBF5),
-      Color(0xFFF0E1CD),
-    ],
+    colors: [Color(0xFFFFFBF5), Color(0xFFF0E1CD)],
   );
 
-  static const LinearGradient lavender =
-      LinearGradient(
+  static const LinearGradient lavender = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFFF7F2FC),
-      Color(0xFFE0D5F1),
-    ],
+    colors: [Color(0xFFF7F2FC), Color(0xFFE0D5F1)],
   );
 
-  static const LinearGradient pageBackground =
-      LinearGradient(
+  static const LinearGradient pageBackground = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [
-      Color(0xFFFFFBF7),
-      Color(0xFFFAF0EE),
-    ],
+    colors: [Color(0xFFFFFBF7), Color(0xFFFAF0EE)],
   );
 
-  static LinearGradient? forVariant(
-    AppCardVariant variant,
-  ) {
+  static LinearGradient? forVariant(AppCardVariant variant) {
     switch (variant) {
       case AppCardVariant.white:
         return null;

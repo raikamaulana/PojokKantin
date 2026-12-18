@@ -13,6 +13,7 @@ import '../../core/notifiers/profile_notifier.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/kantin_seller_service.dart';
+import '../../core/services/menu_service.dart';
 import '../../core/services/kantin_profile_service.dart';
 import '../../core/theme.dart';
 import '../../shared/app_background.dart';
@@ -52,6 +53,7 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
     WidgetsBinding.instance.addObserver(this);
     ProfileNotifier.revision.addListener(_refresh);
     KantinProfileService.revision.addListener(_refresh);
+    MenuService.revision.addListener(_refresh);
     _auth = AuthService.authStateChanges.listen((_) {
       if (mounted && !_sameUser) {
         _request++;
@@ -81,6 +83,7 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
     _auth?.cancel();
     ProfileNotifier.revision.removeListener(_refresh);
     KantinProfileService.revision.removeListener(_refresh);
+    MenuService.revision.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -294,10 +297,10 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
                                 Icons.restaurant_menu_outlined,
                                 'Kelola Menu',
                                 kantin.isApproved
-                                    ? 'Integrasi menu pada Fase 7'
-                                    : 'Perubahan menu tidak diizinkan saat nonaktif',
+                                    ? 'Tambah, edit, dan atur ketersediaan menu'
+                                    : 'Lihat menu (mode baca saja)',
                                 AppRoutes.kantinMenu,
-                                enabled: false,
+                                enabled: true,
                               ),
                               const SizedBox(height: 10),
                               _shortcut(

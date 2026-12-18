@@ -30,20 +30,16 @@ class AppRouter {
       ...PesananRoutes.routes,
     };
 
-    return allRoutes.map(
-      (routeName, builder) {
-        if (RouteGuard.publicRoutes.contains(routeName)) {
-          return MapEntry(routeName, builder);
-        }
+    return allRoutes.map((routeName, builder) {
+      if (RouteGuard.publicRoutes.contains(routeName)) {
+        return MapEntry(routeName, builder);
+      }
 
-        return MapEntry(
-          routeName,
-          (BuildContext context) => ProtectedRoute(
-            routeName: routeName,
-            pageBuilder: builder,
-          ),
-        );
-      },
-    );
+      return MapEntry(
+        routeName,
+        (BuildContext context) =>
+            ProtectedRoute(routeName: routeName, pageBuilder: builder),
+      );
+    });
   }
 }

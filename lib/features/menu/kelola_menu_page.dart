@@ -1,448 +1,503 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../core/dummy_data.dart';
-import '../../core/models.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/models/image_config.dart';
+import '../../core/models/menu_model.dart';
+import '../../core/route_names.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/menu_service.dart';
 import '../../core/theme.dart';
-import '../../shared/kantin_bottom_nav.dart';
+import '../../shared/app_decorated_card.dart';
 import '../../shared/app_drawer.dart';
-import 'tambah_menu_page.dart';
-import 'edit_menu_page.dart';
+import '../../shared/app_error_state.dart';
+import '../../shared/app_header.dart';
+import '../../shared/app_loading.dart';
+import '../../shared/app_network_image.dart';
+import '../../shared/kantin_bottom_nav.dart';
+import 'seller_menu_background.dart';
 
-/// UI pengelolaan menu untuk pemilik kantin (data sementara/in-memory).
 class KelolaMenuPage extends StatefulWidget {
-  const KelolaMenuPage({super.key, this.kantinId = 'K001'});
-
-  final String kantinId;
+  const KelolaMenuPage({super.key});
 
   @override
   State<KelolaMenuPage> createState() => _KelolaMenuPageState();
 }
 
-class _KelolaMenuPageState extends State<KelolaMenuPage> {
-  late final List<MenuKantin> _menus;
-  final Map<String, bool> _availability = {};
-  final TextEditingController _search = TextEditingController();
-  String _category = 'Semua';
+class _KelolaMenuPageState extends State<KelolaMenuPage>
+    with WidgetsBindingObserver {
+  final _owner = AuthService.currentUser?.id;
+  final _search = TextEditingController();
+  StreamSubscription<dynamic>? _auth;
+  SellerMenus? _data;
+  MenuCategory? _category;
+  bool _loading = true, _busy = false;
+  String? _error;
+  int _request = 0;
+
+  bool get _sameUser => _owner != null && AuthService.currentUser?.id == _owner;
+  bool get _editable =>
+      _sameUser && !_busy && !_loading && _data?.kantin?.isApproved == true;
 
   @override
   void initState() {
     super.initState();
-    _menus = DummyData.menu.where((m) => m.kantinId == widget.kantinId).toList();
-    for (final menu in _menus) {
-      _availability[menu.id] = menu.tersedia;
-    }
-    _search.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addObserver(this);
+    _auth = AuthService.authStateChanges.listen((_) {
+      if (mounted && !_sameUser) {
+        _request++;
+        setState(() {
+          _data = null;
+          _loading = false;
+          _error = 'Sesi pengguna berubah.';
+        });
+      }
+    }, onError: (Object _) {});
+    unawaited(_load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _auth?.cancel();
     _search.dispose();
     super.dispose();
   }
 
-  List<MenuKantin> get _filtered => _menus.where((menu) {
-        final matchesCategory = _category == 'Semua' || menu.kategori == _category;
-        final matchesSearch = menu.nama.toLowerCase().contains(_search.text.trim().toLowerCase());
-        return matchesCategory && matchesSearch;
-      }).toList();
-
-  String _rupiah(int amount) {
-    final digits = amount.toString();
-    return 'Rp ${digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.')}';
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_busy &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_load());
+    }
   }
 
-  Future<void> _deleteMenu(MenuKantin menu) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        backgroundColor: Colors.white,
-        title: Column(
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: const Color(0xFFFDE8E9),
-              child: Icon(Icons.delete_outline, color: AppTheme.accent, size: 28),
+  Future<void> _load() async {
+    if (!mounted || !_sameUser) {
+      return;
+    }
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await MenuService.getSellerMenus(_owner!);
+      if (!mounted || !_sameUser || request != _request) {
+        return;
+      }
+      setState(() => _data = data);
+    } catch (_) {
+      if (mounted && _sameUser && request == _request) {
+        setState(() {
+          _data = null;
+          _error = 'Menu gagal dimuat. Periksa koneksi dan coba lagi.';
+        });
+      }
+    } finally {
+      if (mounted && request == _request) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  void _message(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _open(MenuModel? menu) async {
+    if (!_editable) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await Navigator.pushNamed(
+      context,
+      menu == null ? AppRoutes.kantinMenuTambah : AppRoutes.kantinMenuEdit,
+      arguments: menu?.id,
+    );
+    if (mounted && _sameUser) {
+      await _load();
+    }
+  }
+
+  Future<void> _mutate(MenuModel menu, {bool? available}) async {
+    if (!_editable) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (available == null) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Hapus menu?'),
+            content: Text(
+              'Menu "${menu.nama}" akan disembunyikan dari daftar menu. '
+              'Riwayat pesanan tetap tersimpan.',
             ),
-            const SizedBox(height: 16),
-            const Text('Hapus Menu?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
-          ],
-        ),
-        content: Text.rich(
-          TextSpan(children: [
-            const TextSpan(text: 'Yakin ingin menghapus '),
-            TextSpan(text: menu.nama, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const TextSpan(text: ' dari daftar menu kantin?'),
-          ]),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppTheme.textSecondary, height: 1.5),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        actions: [
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
                 child: const Text('Batal'),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.accent, foregroundColor: Colors.white),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Ya, Hapus'),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: AppTheme.error),
+                child: const Text('Hapus'),
               ),
-            ),
-          ]),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() {
-      _menus.removeWhere((item) => item.id == menu.id);
-      _availability.remove(menu.id);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${menu.nama} dihapus (simulasi).')));
-  }
-
-  Future<void> _tambahMenu() async {
-    final hasil = await Navigator.push<TambahMenuResult>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const TambahMenuPage(),
-      ),
-    );
-
-    if (hasil == null || !mounted) return;
-
-    final menuBaru = MenuKantin(
-      id: 'M${DateTime.now().microsecondsSinceEpoch}',
-      nama: hasil.nama,
-      harga: hasil.harga,
-      deskripsi: hasil.deskripsi,
-      kategori: hasil.kategori,
-      kantinId: widget.kantinId,
-      tersedia: hasil.tersedia,
-      imagePath: '',
-    );
-
-    setState(() {
-      _menus.add(menuBaru);
-      _availability[menuBaru.id] = hasil.tersedia;
-      _category = 'Semua';
-      _search.clear();
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${hasil.nama} berhasil ditambahkan!'),
-      ),
-    );
-  }
-
-  Future<void> _editMenu(MenuKantin menu) async {
-    final hasil = await Navigator.push<EditMenuResult>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EditMenuPage(
+            ],
+          ),
+        );
+        if (!mounted || !_sameUser || confirmed != true) {
+          return;
+        }
+        await MenuService.delete(owner: _owner!, menu: menu);
+      } else {
+        await MenuService.setAvailability(
+          owner: _owner!,
           menu: menu,
-          tersediaAwal: _availability[menu.id] ?? menu.tersedia,
-        ),
-      ),
-    );
-
-    if (hasil == null || !mounted) return;
-
-    final menuUpdate = MenuKantin(
-      id: menu.id,
-      nama: hasil.nama,
-      harga: hasil.harga,
-      deskripsi: hasil.deskripsi,
-      kategori: hasil.kategori,
-      kantinId: menu.kantinId,
-      tersedia: hasil.tersedia,
-      imagePath: menu.imagePath,
-    );
-
-    setState(() {
-      final index = _menus.indexWhere((m) => m.id == menu.id);
-
-      if (index != -1) {
-        _menus[index] = menuUpdate;
-        _availability[menu.id] = hasil.tersedia;
+          tersedia: available,
+        );
       }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${hasil.nama} berhasil diperbarui!'),
-      ),
-    );
+      if (mounted && _sameUser) {
+        _message(
+          available == null
+              ? 'Menu berhasil dihapus.'
+              : 'Ketersediaan diperbarui.',
+        );
+      }
+    } catch (_) {
+      if (mounted && _sameUser) {
+        _message('Perubahan belum terkonfirmasi. Periksa daftar terbaru.');
+      }
+    } finally {
+      if (mounted && _sameUser) {
+        await _load();
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final kantin = DummyData.cariKantin(widget.kantinId);
-    final available = _menus.where((m) => _availability[m.id] == true).length;
-    final unavailable = _menus.length - available;
-
-    final u = DummyData.currentUser;
-
-    final penjual = AppUser(
-      nama: u.nama,
-      email: u.email,
-      username: u.username,
-      nim: u.nim,
-      nomorHp: u.nomorHp,
-      identitas: u.identitas,
-      role: 'penjual',
-    );
-
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        title: const Text(
-          'Kelola Menu',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+      appBar: AppHeader(title: const Text('Kelola Menu')),
+      drawer: const AppDrawer(),
+      bottomNavigationBar: const KantinBottomNav(currentIndex: 1),
+      body: SellerMenuBackground(child: _content()),
+      floatingActionButton: _editable
+          ? FloatingActionButton.extended(
+              onPressed: () => _open(null),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Tambah Menu'),
+            )
+          : null,
+    );
+  }
+
+  Widget _content() {
+    if (_loading) {
+      return const AppLoading(message: 'Memuat menu kantin...');
+    }
+    if (_error != null) {
+      return AppErrorState(message: _error!, onRetry: _sameUser ? _load : null);
+    }
+    final data = _data;
+    final kantin = data?.kantin;
+    if (data == null || kantin == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Belum ada kantin yang dapat kamu kelola.',
+            textAlign: TextAlign.center,
           ),
         ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-      ),
+      );
+    }
+    final query = _search.text.trim().toLowerCase();
+    final menus = data.menus
+        .where(
+          (m) =>
+              (_category == null || m.kategori == _category) &&
+              m.nama.toLowerCase().contains(query),
+        )
+        .toList();
+    final available = data.menus.where((m) => m.tersedia).length;
 
-      drawer: AppDrawer(user: penjual),
-      body: Stack(
+    return RefreshIndicator(
+      onRefresh: _busy ? () async {} : _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
         children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white,
-                    Color(0xFFFFF5F6),
-                    Color(0xFFF8DBE1),
-                  ],
-                  stops: [0.0, 0.48, 1.0],
-                ),
-              ),
-            ),
-          ),
-          ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: _decoration(),
-            child: Row(children: [
-              _photo(kantin?.imagePath ?? '', width: 64, height: 64, placeholder: Icons.storefront_outlined),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(kantin?.nama ?? 'Kantin', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 4),
-                Text(kantin?.lokasi ?? '-', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                const SizedBox(height: 4),
-                const Text('Kelola menu makanan dan minuman kantinmu.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
-              ])),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 125,
-            child: Row(children: [
-              Expanded(child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(17)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('TOTAL MENU', style: TextStyle(color: Colors.white, fontSize: 12)),
-                  const Spacer(),
-                  Text('${_menus.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 32)),
-                  const Text('Item aktif terdaftar', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                ]),
-              )),
-              const SizedBox(width: 10),
-              Expanded(child: Column(children: [
-                Expanded(child: _statTile('TERSEDIA', available, Colors.green.shade700, Icons.check_circle_outline)),
-                const SizedBox(height: 8),
-                Expanded(child: _statTile('HABIS', unavailable, AppTheme.accent, Icons.cancel_outlined)),
-              ])),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _search,
-            decoration: InputDecoration(
-              hintText: 'Cari menu kantin...',
-              prefixIcon: const Icon(Icons.search, size: 21),
-              filled: true,
-              fillColor: Colors.white,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 15),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: AppTheme.divider)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: AppTheme.divider)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: ['Semua', 'Makanan', 'Minuman', 'Snack'].map((category) {
-              final selected = category == _category;
-
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ChoiceChip(
-                      label: SizedBox(
-                        width: double.infinity,
-                        child: Text(
-                          category,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      selected: selected,
-                      showCheckmark: false,
-                      selectedColor: AppTheme.primary,
-                      backgroundColor: Colors.white,
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.white : AppTheme.textSecondary,
-                        fontSize: 12,
-                        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                      side: BorderSide(
-                        color: selected ? AppTheme.primary : AppTheme.divider,
-                      ),
-                      onSelected: (_) => setState(() => _category = category),
-                    ),
+          AppDecoratedCard(
+            variant: AppCardVariant.maroon,
+            showPattern: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  kantin.nama,
+                  style: AppTypography.sectionTitle.copyWith(
+                    color: Colors.white,
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            const Expanded(child: Text('Daftar Menu Kantin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-            Text('(${_filtered.length})', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: _tambahMenu,
-              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), minimumSize: const Size(0, 36), visualDensity: VisualDensity.compact),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Tambah Menu', style: TextStyle(fontSize: 12)),
+                const SizedBox(height: 6),
+                Text(
+                  'Atur katalog makanan dan minuman kantinmu.',
+                  style: AppTypography.description.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(child: _stat(data.menus.length, 'Total menu')),
+                    const SizedBox(width: 10),
+                    Expanded(child: _stat(available, 'Tersedia')),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _stat(data.menus.length - available, 'Habis'),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ]),
-          const SizedBox(height: 12),
-          if (_filtered.isEmpty)
-            const Padding(padding: EdgeInsets.all(36), child: Center(child: Text('Menu tidak ditemukan.')))
-          else
-            ..._filtered.map((menu) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _menuCard(menu),
-            )),
-        ],
           ),
+          if (!kantin.isApproved) ...[
+            const SizedBox(height: 14),
+            const AppDecoratedCard(
+              variant: AppCardVariant.peach,
+              child: Row(
+                children: [
+                  Icon(Icons.lock_outline, color: AppTheme.primary),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Kantin nonaktif. Menu hanya dapat dilihat sampai kantin diaktifkan kembali.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              hintText: 'Cari menu...',
+              filled: true,
+              fillColor: Colors.white,
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        _search.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _chip(null, 'Semua'),
+              for (final category in MenuCategory.values)
+                _chip(category, category.label),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Daftar Menu', style: AppTypography.sectionTitle),
+              ),
+              Text('${menus.length} menu', style: AppTypography.description),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (menus.isEmpty)
+            AppDecoratedCard(
+              showBorder: true,
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu_rounded,
+                    size: 42,
+                    color: AppTheme.primary,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    data.menus.isEmpty
+                        ? 'Belum ada menu'
+                        : 'Menu tidak ditemukan',
+                    style: AppTypography.cardTitle,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    data.menus.isEmpty
+                        ? 'Tambahkan menu pertamamu.'
+                        : 'Coba kata kunci atau kategori lain.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.description,
+                  ),
+                ],
+              ),
+            ),
+          for (final menu in menus) ...[
+            _menuCard(menu),
+            const SizedBox(height: 12),
+          ],
         ],
       ),
-      bottomNavigationBar: const KantinBottomNav(currentIndex: 1),
     );
   }
 
-  BoxDecoration _decoration() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(17),
-    border: Border.all(color: AppTheme.divider),
+  Widget _stat(int value, String label) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '$value',
+        style: AppTypography.pageTitle.copyWith(color: Colors.white),
+      ),
+      Text(label, style: AppTypography.caption.copyWith(color: Colors.white)),
+    ],
   );
 
-  Widget _photo(String path, {required double width, required double height, required IconData placeholder}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(width: width, height: height, child: path.isEmpty
-        ? Container(color: AppTheme.tint, child: Icon(placeholder, color: AppTheme.accent))
-        : Image.asset(path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AppTheme.tint, child: Icon(placeholder, color: AppTheme.accent)))),
+  Widget _chip(MenuCategory? category, String label) {
+    final selected = _category == category;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: AppTheme.tint,
+      backgroundColor: Colors.white,
+      labelStyle: TextStyle(
+        color: selected ? AppTheme.primary : AppTheme.textSecondary,
+      ),
+      onSelected: (_) => setState(() => _category = category),
     );
   }
 
-  Widget _statTile(String label, int value, Color color, IconData icon) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    decoration: _decoration(),
-    child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
-        Text('$value Menu', style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold)),
-      ])),
-      Icon(icon, color: color, size: 21),
-    ]),
-  );
-
-  Widget _menuCard(MenuKantin menu) {
-    final isAvailable = _availability[menu.id] ?? false;
-    final badgeColor = switch (menu.kategori) {
-      'Makanan' => const Color(0xFFFBE6E7),
-      'Minuman' => const Color(0xFFE8F1FF),
-      _ => const Color(0xFFFFEFD8),
-    };
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: _decoration(),
-      child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _photo(menu.imagePath, width: 72, height: 72, placeholder: Icons.restaurant_menu),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(menu.nama, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-              const SizedBox(width: 5),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(12)), child: Text(menu.kategori, style: const TextStyle(fontSize: 10))),
-            ]),
-            const SizedBox(height: 4),
-            Text(menu.deskripsi, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-            const SizedBox(height: 6),
-            Text(_rupiah(menu.harga), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isAvailable ? AppTheme.accent : AppTheme.textSecondary, decoration: isAvailable ? null : TextDecoration.lineThrough)),
-          ])),
-        ]),
-        const SizedBox(height: 12),
-        const Divider(height: 1, color: AppTheme.divider),
+  Widget _menuCard(MenuModel menu) => AppDecoratedCard(
+    showBorder: true,
+    showShadow: true,
+    padding: const EdgeInsets.all(14),
+    child: Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AppNetworkImage(
+                path: menu.imageUrl,
+                type: AppImageType.menu,
+                width: 88,
+                height: 88,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    menu.kategori.label,
+                    style: AppTypography.caption.copyWith(
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    menu.nama,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.cardTitle,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    MenuModel.rupiah(menu.harga),
+                    style: AppTypography.price.copyWith(color: AppTheme.accent),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: menu.tersedia ? AppTheme.sage : AppTheme.softBlush,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      menu.tersedia ? 'Tersedia' : 'Tidak tersedia',
+                      style: AppTypography.caption.copyWith(
+                        color: menu.tersedia
+                            ? AppTheme.success
+                            : AppTheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
-        Row(children: [
-          Transform.scale(scale: .82, alignment: Alignment.centerLeft, child: Switch(
-            value: isAvailable,
-            activeTrackColor: const Color(0xFF138344),
-            inactiveTrackColor: const Color(0xFFE3A2A2),
-            thumbColor: WidgetStateProperty.all(Colors.white),
-            trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-            onChanged: (value) {
-              setState(() => _availability[menu.id] = value);
-            },
-          )),
-          Text(isAvailable ? 'Tersedia' : 'Habis', style: TextStyle(fontSize: 12, color: isAvailable ? const Color(0xFF138344) : AppTheme.accent)),
-          const Spacer(),
-          _actionIcon(Icons.edit_outlined, 'Edit ${menu.nama}', () => _editMenu(menu)),
-          const SizedBox(width: 8),
-          _actionIcon(Icons.delete_outline, 'Hapus ${menu.nama}', () => _deleteMenu(menu)),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _actionIcon(IconData icon, String tooltip, VoidCallback action) => InkWell(
-    onTap: action,
-    borderRadius: BorderRadius.circular(9),
-    child: Tooltip(message: tooltip, child: Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: AppTheme.background, border: Border.all(color: AppTheme.divider), borderRadius: BorderRadius.circular(9)),
-      child: Icon(icon, size: 18, color: AppTheme.textSecondary),
-    )),
+        const Divider(),
+        Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Switch(
+                    value: menu.tersedia,
+                    thumbColor: const WidgetStatePropertyAll(Colors.white),
+                    trackColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? AppTheme.success
+                          : AppTheme.divider,
+                    ),
+                    onChanged: _editable
+                        ? (v) => _mutate(menu, available: v)
+                        : null,
+                  ),
+                  const Expanded(
+                    child: Text('Tersedia', style: AppTypography.caption),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit menu',
+              onPressed: _editable ? () => _open(menu) : null,
+              icon: const Icon(Icons.edit_outlined),
+              color: AppTheme.primary,
+            ),
+            IconButton(
+              tooltip: 'Hapus menu',
+              onPressed: _editable ? () => _mutate(menu) : null,
+              icon: const Icon(Icons.delete_outline_rounded),
+              color: AppTheme.error,
+            ),
+          ],
+        ),
+      ],
+    ),
   );
 }

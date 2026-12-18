@@ -8,13 +8,11 @@ import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 import '../../shared/google_sign_in_button.dart';
 
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() =>
-      _LoginPageState();
+  State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
@@ -35,9 +33,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _login() async {
@@ -53,9 +51,7 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    final emailPattern = RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    );
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
     if (!emailPattern.hasMatch(email)) {
       _showMessage('Format email tidak valid.');
@@ -70,10 +66,7 @@ class _LoginPageState extends State<LoginPage> {
 
     try {
       // Login ke Supabase Authentication.
-      await AuthService.signIn(
-        email: email,
-        password: password,
-      );
+      await AuthService.signIn(email: email, password: password);
 
       // Ambil profil pengguna.
       final profile = await AuthService.getCurrentProfile();
@@ -81,11 +74,7 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       final destination = SessionRouter.resolve(profile);
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        destination,
-        (route) => false,
-      );
+      Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
     } on AuthException catch (e) {
       if (!mounted) return;
 
@@ -95,9 +84,7 @@ class _LoginPageState extends State<LoginPage> {
           break;
 
         case 'email_not_confirmed':
-          _showMessage(
-            'Silakan verifikasi email terlebih dahulu.',
-          );
+          _showMessage('Silakan verifikasi email terlebih dahulu.');
           break;
 
         default:
@@ -135,17 +122,14 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     try {
-      final launched =
-          await AuthService.signInWithGoogle();
+      final launched = await AuthService.signInWithGoogle();
 
       if (!launched) {
         AuthSessionListener.cancelGoogleSignIn();
 
         if (!mounted) return;
 
-        _showMessage(
-          'Halaman Google Sign-In gagal dibuka.',
-        );
+        _showMessage('Halaman Google Sign-In gagal dibuka.');
       }
     } on UnsupportedError {
       AuthSessionListener.cancelGoogleSignIn();
@@ -161,9 +145,7 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      _showMessage(
-        'Google Sign-In gagal. ${e.message}',
-      );
+      _showMessage('Google Sign-In gagal. ${e.message}');
     } catch (_) {
       AuthSessionListener.cancelGoogleSignIn();
 
@@ -274,9 +256,7 @@ class _LoginPageState extends State<LoginPage> {
                     ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Text('Masuk'),
               ),
@@ -285,13 +265,10 @@ class _LoginPageState extends State<LoginPage> {
 
               OutlinedButton(
                 onPressed: _isBusy
-                  ? null
-                  : () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.register,
-                      );
-                    },
+                    ? null
+                    : () {
+                        Navigator.pushNamed(context, AppRoutes.register);
+                      },
                 child: const Text('Daftar Akun'),
               ),
 

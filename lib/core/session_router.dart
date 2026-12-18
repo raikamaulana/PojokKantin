@@ -5,8 +5,7 @@ class SessionRouter {
 
   static String resolve(Map<String, dynamic> profile) {
     final role = profile['role'] as String?;
-    final profileCompleted =
-        profile['profile_completed'] == true;
+    final profileCompleted = profile['profile_completed'] == true;
 
     // Admin langsung masuk Dashboard Admin.
     if (role == 'admin') {

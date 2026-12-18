@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/app_typography.dart';
@@ -7,10 +6,7 @@ import '../core/theme.dart';
 class AppLoading extends StatelessWidget {
   final String message;
 
-  const AppLoading({
-    super.key,
-    this.message = 'Memuat data...',
-  });
+  const AppLoading({super.key, this.message = 'Memuat data...'});
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +44,7 @@ class AppLoading extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTypography.description
-                  .copyWith(
+              style: AppTypography.description.copyWith(
                 color: AppTheme.textSecondary,
               ),
             ),

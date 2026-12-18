@@ -1,4 +1,3 @@
-
 import 'models.dart';
 
 class DummyData {
@@ -125,9 +124,7 @@ class DummyData {
       id: 'ORD-002',
       pembeli: 'Dandy Maharaja',
       kantinId: 'K001',
-      items: [
-        ItemPesanan(menuId: 'M002', jumlah: 1),
-      ],
+      items: [ItemPesanan(menuId: 'M002', jumlah: 1)],
       jamAmbil: '13.00',
       metodePembayaran: 'QRIS',
       total: 12000,

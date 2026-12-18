@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -29,12 +28,10 @@ class EditProfilPage extends StatefulWidget {
   const EditProfilPage({super.key});
 
   @override
-  State<EditProfilPage> createState() =>
-      _EditProfilPageState();
+  State<EditProfilPage> createState() => _EditProfilPageState();
 }
 
-class _EditProfilPageState
-    extends State<EditProfilPage> {
+class _EditProfilPageState extends State<EditProfilPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _namaController = TextEditingController();
@@ -62,13 +59,9 @@ class _EditProfilPageState
   bool _isProcessingImage = false;
   bool _removeExistingImage = false;
   bool get _hasExistingImage =>
-      _profile?.imageUrl != null &&
-      _profile!.imageUrl!.trim().isNotEmpty;
+      _profile?.imageUrl != null && _profile!.imageUrl!.trim().isNotEmpty;
 
-  bool get _isBusy =>
-      _isLoading ||
-      _isSaving ||
-      _isProcessingImage;
+  bool get _isBusy => _isLoading || _isSaving || _isProcessingImage;
 
   @override
   void initState() {
@@ -88,9 +81,9 @@ class _EditProfilPageState
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Mengambil profil pengguna dari Supabase.
@@ -102,19 +95,15 @@ class _EditProfilPageState
     });
 
     try {
-      final profile =
-          await ProfileService.getMyProfile();
+      final profile = await ProfileService.getMyProfile();
 
       if (!mounted) return;
 
       if (AuthService.currentUser?.id != profile.id) {
-        throw StateError(
-          'Session pengguna telah berubah.',
-        );
+        throw StateError('Session pengguna telah berubah.');
       }
 
-      final email =
-          profile.email.trim().toLowerCase();
+      final email = profile.email.trim().toLowerCase();
 
       final domain = email.split('@').last;
 
@@ -122,36 +111,29 @@ class _EditProfilPageState
         _profile = profile;
 
         _namaController.text = profile.nama;
-        _usernameController.text =
-            profile.username ?? '';
+        _usernameController.text = profile.username ?? '';
 
         _emailController.text = profile.email;
         _npmController.text = profile.npm ?? '';
-        _nomorHpController.text =
-            profile.nomorHp ?? '';
+        _nomorHpController.text = profile.nomorHp ?? '';
 
-        _isMahasiswa =
-            domain == 'student.unsika.ac.id';
+        _isMahasiswa = domain == 'student.unsika.ac.id';
 
-        _isPegawaiUnsika = !_isMahasiswa &&
-            (domain == 'unsika.ac.id' ||
-                domain.endsWith('.unsika.ac.id'));
+        _isPegawaiUnsika =
+            !_isMahasiswa &&
+            (domain == 'unsika.ac.id' || domain.endsWith('.unsika.ac.id'));
 
         // Tentukan identitas berdasarkan email.
         if (_isMahasiswa) {
-          _identitas = RegExp(
-            r'^[0-9]{13}$',
-          ).hasMatch(_npmController.text)
+          _identitas = RegExp(r'^[0-9]{13}$').hasMatch(_npmController.text)
               ? 'mahasiswa'
               : null;
         } else if (_isPegawaiUnsika) {
           final savedIdentity = profile.identitas;
 
-          _identitas =
-              savedIdentity == 'dosen' ||
-                      savedIdentity == 'staf'
-                  ? savedIdentity
-                  : null;
+          _identitas = savedIdentity == 'dosen' || savedIdentity == 'staf'
+              ? savedIdentity
+              : null;
         } else {
           _identitas = 'umum';
         }
@@ -172,7 +154,7 @@ class _EditProfilPageState
       }
     }
   }
-  
+
   // Memilih dan memproses foto profil.
   Future<void> _pickProfileImage() async {
     if (_isBusy) return;
@@ -185,8 +167,7 @@ class _EditProfilPageState
 
     final source = await ImagePickerSheet.show(
       context,
-      showGoogleOption:
-          GooglePhotoService.isAvailable,
+      showGoogleOption: GooglePhotoService.isAvailable,
     );
 
     if (source == null || !mounted || _isBusy) {
@@ -194,9 +175,7 @@ class _EditProfilPageState
     }
 
     if (AuthService.currentUser?.id != profileId) {
-      _showMessage(
-        'Session pengguna telah berubah.',
-      );
+      _showMessage('Session pengguna telah berubah.');
       return;
     }
 
@@ -209,18 +188,15 @@ class _EditProfilPageState
 
       if (source == AppPhotoSource.google) {
         // Mengambil foto dari akun Google.
-        processedImage =
-            await GooglePhotoService.fetchProfilePhoto();
+        processedImage = await GooglePhotoService.fetchProfilePhoto();
       } else {
         // Kamera dan galeri menggunakan
         // ImageService seperti sebelumnya.
-        final imageSource =
-            source == AppPhotoSource.camera
-                ? ImageSource.camera
-                : ImageSource.gallery;
+        final imageSource = source == AppPhotoSource.camera
+            ? ImageSource.camera
+            : ImageSource.gallery;
 
-        processedImage =
-            await ImageService.pickAndProcess(
+        processedImage = await ImageService.pickAndProcess(
           context: context,
           source: imageSource,
           type: AppImageType.profile,
@@ -230,9 +206,7 @@ class _EditProfilPageState
       if (!mounted) return;
 
       if (AuthService.currentUser?.id != profileId) {
-        _showMessage(
-          'Session pengguna telah berubah.',
-        );
+        _showMessage('Session pengguna telah berubah.');
         return;
       }
 
@@ -247,9 +221,7 @@ class _EditProfilPageState
       });
 
       if (source == AppPhotoSource.google) {
-        _showMessage(
-          'Foto Google siap disimpan.',
-        );
+        _showMessage('Foto Google siap disimpan.');
       }
     } on TimeoutException {
       if (!mounted) return;
@@ -261,13 +233,9 @@ class _EditProfilPageState
     } catch (e) {
       if (!mounted) return;
 
-      debugPrint(
-        '[ProfilePhoto] Error type: ${e.runtimeType}',
-      );
+      debugPrint('[ProfilePhoto] Error type: ${e.runtimeType}');
 
-      debugPrint(
-        '[ProfilePhoto] Error detail: $e',
-      );
+      debugPrint('[ProfilePhoto] Error detail: $e');
 
       if (source == AppPhotoSource.google) {
         _showMessage(
@@ -318,8 +286,7 @@ class _EditProfilPageState
     });
 
     try {
-      final mirrored =
-          await ImageService.mirrorImage(
+      final mirrored = await ImageService.mirrorImage(
         image: _originalImage!,
         type: AppImageType.profile,
       );
@@ -334,9 +301,7 @@ class _EditProfilPageState
     } catch (_) {
       if (!mounted) return;
 
-      _showMessage(
-        'Gagal membalik foto.',
-      );
+      _showMessage('Gagal membalik foto.');
     } finally {
       if (mounted) {
         setState(() {
@@ -439,9 +404,7 @@ class _EditProfilPageState
       return;
     }
     if (_identitas == null) {
-      _showMessage(
-        'Identitas pengguna belum valid.',
-      );
+      _showMessage('Identitas pengguna belum valid.');
       return;
     }
 
@@ -452,8 +415,7 @@ class _EditProfilPageState
     });
 
     try {
-      final updatedProfile =
-          await ProfileService.updateProfile(
+      final updatedProfile = await ProfileService.updateProfile(
         profileId: _profile!.id,
         nama: _namaController.text,
         username: _usernameController.text,
@@ -466,11 +428,8 @@ class _EditProfilPageState
 
       if (!mounted) return;
 
-      if (AuthService.currentUser?.id !=
-          updatedProfile.id) {
-        _showMessage(
-          'Session pengguna telah berubah.',
-        );
+      if (AuthService.currentUser?.id != updatedProfile.id) {
+        _showMessage('Session pengguna telah berubah.');
         return;
       }
 
@@ -491,9 +450,7 @@ class _EditProfilPageState
         return;
       }
 
-      _showMessage(
-        'Perubahan profil berhasil disimpan.',
-      );
+      _showMessage('Perubahan profil berhasil disimpan.');
 
       Navigator.pop(context, true);
     } on PostgrestException catch (e) {
@@ -508,9 +465,7 @@ class _EditProfilPageState
           break;
 
         case '23514':
-          _showMessage(
-            'Format data profil tidak sesuai.',
-          );
+          _showMessage('Format data profil tidak sesuai.');
           break;
 
         case '42501':
@@ -538,7 +493,7 @@ class _EditProfilPageState
       _showMessage(
         'Gagal mengunggah foto profil. '
         'Periksa koneksi dan coba lagi.',
-      );  
+      );
     } catch (_) {
       if (!mounted) return;
       _showMessage(
@@ -573,7 +528,7 @@ class _EditProfilPageState
         return 'Belum ditentukan';
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -583,8 +538,7 @@ class _EditProfilPageState
         appBar: AppHeader(
           title: const Text('Edit Profil'),
 
-          automaticallyImplyLeading:
-              !_isSaving && !_isProcessingImage,
+          automaticallyImplyLeading: !_isSaving && !_isProcessingImage,
         ),
 
         body: Stack(
@@ -602,8 +556,7 @@ class _EditProfilPageState
 
               child: const IgnorePointer(
                 child: AppBackground(
-                  variant:
-                      AppBackgroundVariant.abstractOverlay,
+                  variant: AppBackgroundVariant.abstractOverlay,
 
                   overlayColor: AppTheme.primary,
                   overlayOpacity: 0.12,
@@ -616,29 +569,25 @@ class _EditProfilPageState
             // Konten menyesuaikan ukuran keyboard.
             SafeArea(
               child: _isLoading
-                  ? const AppLoading(
-                      message: 'Menyiapkan profilmu...',
-                    )
+                  ? const AppLoading(message: 'Menyiapkan profilmu...')
                   : _errorMessage != null
-                      ? _buildError()
-                      : _profile == null
-                          ? AppErrorState(
-                              title:
-                                  'Profil Tidak Tersedia',
+                  ? _buildError()
+                  : _profile == null
+                  ? AppErrorState(
+                      title: 'Profil Tidak Tersedia',
 
-                              message:
-                                  'Informasi profil belum tersedia.',
+                      message: 'Informasi profil belum tersedia.',
 
-                              onRetry: _loadProfile,
-                            )
-                          : _buildForm(),
+                      onRetry: _loadProfile,
+                    )
+                  : _buildForm(),
             ),
           ],
         ),
       ),
     );
   }
-  
+
   // Card pengelolaan foto profil.
   Widget _buildPhotoCard() {
     final hasSavedPhoto = _hasExistingImage && !_removeExistingImage;
@@ -655,8 +604,7 @@ class _EditProfilPageState
       overlayOpacity: 0.12,
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
 
         children: [
           Center(
@@ -668,10 +616,7 @@ class _EditProfilPageState
 
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white,
-                      width: 3,
-                    ),
+                    border: Border.all(color: Colors.white, width: 3),
                   ),
 
                   child: ClipOval(
@@ -685,9 +630,7 @@ class _EditProfilPageState
                               fit: BoxFit.cover,
                             )
                           : AppNetworkImage(
-                              path: hasSavedPhoto
-                                  ? _profile?.imageUrl
-                                  : null,
+                              path: hasSavedPhoto ? _profile?.imageUrl : null,
 
                               type: AppImageType.profile,
                               backgroundColor: Colors.white,
@@ -703,14 +646,9 @@ class _EditProfilPageState
                   child: IconButton.filled(
                     tooltip: 'Ganti foto profil',
 
-                    onPressed: _isBusy
-                        ? null
-                        : _pickProfileImage,
+                    onPressed: _isBusy ? null : _pickProfileImage,
 
-                    icon: const Icon(
-                      Icons.camera_alt_outlined,
-                      size: 20,
-                    ),
+                    icon: const Icon(Icons.camera_alt_outlined, size: 20),
                   ),
                 ),
               ],
@@ -731,12 +669,12 @@ class _EditProfilPageState
             hasPreview
                 ? 'Foto baru siap disimpan.'
                 : _removeExistingImage
-                    ? 'Foto akan dihapus setelah '
-                        'perubahan disimpan.'
-                    : hasSavedPhoto
-                        ? 'Foto profilmu sudah tersimpan.'
-                        : 'Tambahkan foto agar akunmu '
-                            'lebih personal.',
+                ? 'Foto akan dihapus setelah '
+                      'perubahan disimpan.'
+                : hasSavedPhoto
+                ? 'Foto profilmu sudah tersimpan.'
+                : 'Tambahkan foto agar akunmu '
+                      'lebih personal.',
 
             textAlign: TextAlign.center,
 
@@ -749,26 +687,18 @@ class _EditProfilPageState
 
           if (hasGooglePhoto && !hasPreview) ...[
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
 
               decoration: BoxDecoration(
-                color: Colors.white.withValues(
-                  alpha: 0.60,
-                ),
+                color: Colors.white.withValues(alpha: 0.60),
 
                 borderRadius: BorderRadius.circular(12),
 
-                border: Border.all(
-                  color: AppTheme.divider,
-                ),
+                border: Border.all(color: AppTheme.divider),
               ),
 
               child: Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
 
                 children: [
                   const Icon(
@@ -783,8 +713,7 @@ class _EditProfilPageState
                     child: Text(
                       'Foto akun Google tersedia.',
 
-                      style:
-                          AppTypography.caption.copyWith(
+                      style: AppTypography.caption.copyWith(
                         color: AppTheme.primary,
                       ),
                     ),
@@ -797,24 +726,14 @@ class _EditProfilPageState
           ],
 
           if (_isProcessingImage)
-            const AppLoading(
-              message: 'Memproses foto...',
-            )
+            const AppLoading(message: 'Memproses foto...')
           else ...[
             FilledButton.icon(
-              onPressed: _isBusy
-                  ? null
-                  : _pickProfileImage,
+              onPressed: _isBusy ? null : _pickProfileImage,
 
-              icon: const Icon(
-                Icons.photo_camera_outlined,
-              ),
+              icon: const Icon(Icons.photo_camera_outlined),
 
-              label: Text(
-                hasPhoto
-                    ? 'Ganti Foto'
-                    : 'Tambah Foto',
-              ),
+              label: Text(hasPhoto ? 'Ganti Foto' : 'Tambah Foto'),
             ),
 
             // Foto baru yang belum disimpan.
@@ -834,75 +753,48 @@ class _EditProfilPageState
               const SizedBox(height: 12),
 
               OutlinedButton.icon(
-                onPressed: _isBusy
-                    ? null
-                    : _mirrorProfileImage,
+                onPressed: _isBusy ? null : _mirrorProfileImage,
 
                 icon: const Icon(Icons.flip_rounded),
 
-                label: Text(
-                  _isMirrored
-                      ? 'Kembalikan Foto'
-                      : 'Mirror Foto',
-                ),
+                label: Text(_isMirrored ? 'Kembalikan Foto' : 'Mirror Foto'),
 
                 style: OutlinedButton.styleFrom(
-                  backgroundColor:
-                      Colors.white.withValues(
-                    alpha: 0.65,
-                  ),
+                  backgroundColor: Colors.white.withValues(alpha: 0.65),
                 ),
               ),
 
               TextButton.icon(
-                onPressed: _isBusy
-                    ? null
-                    : _clearSelectedImage,
+                onPressed: _isBusy ? null : _clearSelectedImage,
 
                 icon: const Icon(Icons.close_rounded),
 
-                label: const Text(
-                  'Batalkan Foto Baru',
-                ),
+                label: const Text('Batalkan Foto Baru'),
 
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.error,
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppTheme.error),
               ),
             ],
 
             // Foto yang sudah tersimpan.
             if (hasSavedPhoto && !hasPreview)
               TextButton.icon(
-                onPressed: _isBusy
-                    ? null
-                    : _removeProfileImage,
+                onPressed: _isBusy ? null : _removeProfileImage,
 
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                ),
+                icon: const Icon(Icons.delete_outline_rounded),
 
-                label: const Text(
-                  'Hapus Foto Profil',
-                ),
+                label: const Text('Hapus Foto Profil'),
 
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.error,
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppTheme.error),
               ),
 
             // Foto ditandai untuk dihapus.
             if (_removeExistingImage)
               TextButton.icon(
-                onPressed: _isBusy
-                    ? null
-                    : _undoRemoveProfileImage,
+                onPressed: _isBusy ? null : _undoRemoveProfileImage,
 
                 icon: const Icon(Icons.undo_rounded),
 
-                label: const Text(
-                  'Batalkan Penghapusan',
-                ),
+                label: const Text('Batalkan Penghapusan'),
               ),
           ],
 
@@ -923,26 +815,21 @@ class _EditProfilPageState
       ),
     );
   }
-  
+
   // Form pengeditan profil.
   Widget _buildForm() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(
-        AppSpacing.pagePadding,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.pagePadding),
 
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 600,
-          ),
+          constraints: const BoxConstraints(maxWidth: 600),
 
           child: Form(
             key: _formKey,
 
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
 
               children: [
                 // Sapaan dekoratif menggunakan Kalam.
@@ -970,9 +857,7 @@ class _EditProfilPageState
                 // Card foto profil.
                 _buildPhotoCard(),
 
-                const SizedBox(
-                  height: AppSpacing.sectionGap,
-                ),
+                const SizedBox(height: AppSpacing.sectionGap),
 
                 // Card informasi pribadi.
                 AppDecoratedCard(
@@ -981,14 +866,12 @@ class _EditProfilPageState
                   showShadow: true,
 
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
 
                     children: [
                       const AppSectionHeader(
                         title: 'Informasi Pribadi',
-                        subtitle:
-                            'Informasi yang dapat kamu ubah.',
+                        subtitle: 'Informasi yang dapat kamu ubah.',
                       ),
 
                       const SizedBox(height: 20),
@@ -998,12 +881,9 @@ class _EditProfilPageState
                         controller: _namaController,
                         enabled: !_isBusy,
 
-                        prefixIcon: const Icon(
-                          Icons.person_outline,
-                        ),
+                        prefixIcon: const Icon(Icons.person_outline),
 
-                        validator:
-                            ProfileValidator.validateNama,
+                        validator: ProfileValidator.validateNama,
                       ),
 
                       const SizedBox(height: 16),
@@ -1015,12 +895,9 @@ class _EditProfilPageState
 
                         hint: 'contoh: pengguna_01',
 
-                        prefixIcon: const Icon(
-                          Icons.alternate_email,
-                        ),
+                        prefixIcon: const Icon(Icons.alternate_email),
 
-                        validator:
-                            ProfileValidator.validateUsername,
+                        validator: ProfileValidator.validateUsername,
                       ),
 
                       const SizedBox(height: 16),
@@ -1033,20 +910,15 @@ class _EditProfilPageState
                         hint: '08xxxxxxxxxx',
                         keyboardType: TextInputType.phone,
 
-                        prefixIcon: const Icon(
-                          Icons.phone_outlined,
-                        ),
+                        prefixIcon: const Icon(Icons.phone_outlined),
 
-                        validator:
-                            ProfileValidator.validateNomorHp,
+                        validator: ProfileValidator.validateNomorHp,
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(
-                  height: AppSpacing.sectionGap,
-                ),
+                const SizedBox(height: AppSpacing.sectionGap),
 
                 // Card identitas akun.
                 AppDecoratedCard(
@@ -1057,8 +929,7 @@ class _EditProfilPageState
                   overlayOpacity: 0.07,
 
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
 
                     children: [
                       const Row(
@@ -1096,8 +967,7 @@ class _EditProfilPageState
                         controller: _emailController,
                         label: 'Email',
                         icon: Icons.email_outlined,
-                        helperText:
-                            'Email tidak dapat diubah.',
+                        helperText: 'Email tidak dapat diubah.',
                       ),
 
                       const SizedBox(height: 16),
@@ -1159,8 +1029,7 @@ class _EditProfilPageState
                           controller: _npmController,
                           label: 'NPM',
                           icon: Icons.school_outlined,
-                          helperText:
-                              'NPM mengikuti email mahasiswa.',
+                          helperText: 'NPM mengikuti email mahasiswa.',
                         ),
 
                         if (_identitas == null) ...[
@@ -1170,9 +1039,7 @@ class _EditProfilPageState
                             'NPM tidak valid. '
                             'Silakan hubungi admin.',
 
-                            style: TextStyle(
-                              color: AppTheme.error,
-                            ),
+                            style: TextStyle(color: AppTheme.error),
                           ),
                         ],
                       ],
@@ -1180,14 +1047,10 @@ class _EditProfilPageState
                   ),
                 ),
 
-                const SizedBox(
-                  height: AppSpacing.sectionGap,
-                ),
+                const SizedBox(height: AppSpacing.sectionGap),
 
                 FilledButton.icon(
-                  onPressed: _isBusy ||
-                          (_isMahasiswa &&
-                              _identitas == null)
+                  onPressed: _isBusy || (_isMahasiswa && _identitas == null)
                       ? null
                       : _saveProfile,
 
@@ -1196,17 +1059,11 @@ class _EditProfilPageState
                           width: 18,
                           height: 18,
 
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save_outlined),
 
-                  label: Text(
-                    _isSaving
-                        ? 'Menyimpan...'
-                        : 'Simpan Perubahan',
-                  ),
+                  label: Text(_isSaving ? 'Menyimpan...' : 'Simpan Perubahan'),
 
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
@@ -1266,31 +1123,19 @@ class _EditProfilPageState
       filled: true,
       fillColor: Colors.white,
 
-      prefixIcon: Icon(
-        icon,
-        color: AppTheme.primary,
-      ),
+      prefixIcon: Icon(icon, color: AppTheme.primary),
 
       suffixIcon: isLocked
-          ? const Icon(
-              Icons.lock_outline,
-              color: AppTheme.textSecondary,
-            )
+          ? const Icon(Icons.lock_outline, color: AppTheme.textSecondary)
           : null,
 
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(
-          AppSpacing.inputRadius,
-        ),
+        borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
       ),
 
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(
-          AppSpacing.inputRadius,
-        ),
-        borderSide: const BorderSide(
-          color: AppTheme.divider,
-        ),
+        borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+        borderSide: const BorderSide(color: AppTheme.divider),
       ),
     );
   }
@@ -1326,8 +1171,7 @@ class _EditProfilPageState
             AppErrorState(
               title: 'Gagal Memuat Profil',
 
-              message: _errorMessage ??
-                  'Periksa koneksi internetmu.',
+              message: _errorMessage ?? 'Periksa koneksi internetmu.',
 
               onRetry: _loadProfile,
             ),

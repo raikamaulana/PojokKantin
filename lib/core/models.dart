@@ -70,10 +70,7 @@ class ItemPesanan {
   final String menuId;
   final int jumlah;
 
-  const ItemPesanan({
-    required this.menuId,
-    required this.jumlah,
-  });
+  const ItemPesanan({required this.menuId, required this.jumlah});
 }
 
 class Pesanan {

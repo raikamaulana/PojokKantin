@@ -43,7 +43,7 @@ class ProfileService {
         .select()
         .single();
   }
-  
+
   // Memperbarui profil dan foto pengguna.
   static Future<UserProfile> updateProfile({
     required String profileId,
@@ -58,9 +58,7 @@ class ProfileService {
     final user = AuthService.currentUser;
 
     if (user == null || user.id != profileId) {
-      throw StateError(
-        'Session pengguna tidak sesuai.',
-      );
+      throw StateError('Session pengguna tidak sesuai.');
     }
 
     if (newImage != null && removeImage) {
@@ -74,9 +72,7 @@ class ProfileService {
 
     if (currentProfile.id != profileId ||
         AuthService.currentUser?.id != profileId) {
-      throw StateError(
-        'Session pengguna tidak sesuai.',
-      );
+      throw StateError('Session pengguna tidak sesuai.');
     }
 
     final oldPath = currentProfile.imageUrl;
@@ -88,9 +84,7 @@ class ProfileService {
     try {
       // Upload foto baru terlebih dahulu.
       if (newImage != null) {
-        newPath = StorageService.createImagePath(
-          ownerId: profileId,
-        );
+        newPath = StorageService.createImagePath(ownerId: profileId);
 
         await StorageService.uploadImage(
           image: newImage,
@@ -101,9 +95,7 @@ class ProfileService {
       }
 
       if (AuthService.currentUser?.id != profileId) {
-        throw StateError(
-          'Session pengguna telah berubah.',
-        );
+        throw StateError('Session pengguna telah berubah.');
       }
 
       final updates = <String, dynamic>{
@@ -130,20 +122,17 @@ class ProfileService {
       // foto dari perangkat lain secara diam-diam.
       final data = newPath != null || removeImage
           ? await (oldPath == null
-                  ? query.isFilter('image_url', null)
-                  : query.eq('image_url', oldPath))
-              .select()
-              .single()
+                    ? query.isFilter('image_url', null)
+                    : query.eq('image_url', oldPath))
+                .select()
+                .single()
           : await query.select().single();
 
       updatedProfile = UserProfile.fromJson(data);
     } catch (_) {
       // Bersihkan foto baru apabila proses gagal.
       if (newPath != null) {
-        await _deleteUnusedProfileImage(
-          path: newPath,
-          ownerId: profileId,
-        );
+        await _deleteUnusedProfileImage(path: newPath, ownerId: profileId);
       }
 
       rethrow;
@@ -154,10 +143,7 @@ class ProfileService {
     if ((newPath != null || removeImage) &&
         oldPath != null &&
         oldPath != updatedProfile.imageUrl) {
-      await _deleteUnusedProfileImage(
-        path: oldPath,
-        ownerId: profileId,
-      );
+      await _deleteUnusedProfileImage(path: oldPath, ownerId: profileId);
     }
 
     if (AuthService.currentUser?.id == profileId) {
@@ -182,8 +168,7 @@ class ProfileService {
       // tetapi respons terputus karena jaringan.
       final latestProfile = await getMyProfile();
 
-      if (latestProfile.id != ownerId ||
-          latestProfile.imageUrl == path) {
+      if (latestProfile.id != ownerId || latestProfile.imageUrl == path) {
         return;
       }
 
@@ -195,9 +180,7 @@ class ProfileService {
     } catch (_) {
       // Kegagalan cleanup tidak boleh membatalkan
       // penyimpanan profil yang sudah berhasil.
-      debugPrint(
-        'Cleanup foto profil belum berhasil.',
-      );
+      debugPrint('Cleanup foto profil belum berhasil.');
     }
   }
 }

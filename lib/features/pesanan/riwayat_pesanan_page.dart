@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/dummy_data.dart';
@@ -72,10 +71,7 @@ class RiwayatPesananPage extends StatelessWidget {
         ),
         title: const Text(
           'Riwayat Pesanan',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
 
@@ -169,10 +165,7 @@ class RiwayatPesananPage extends StatelessWidget {
     );
   }
 
-  Widget _buildKartuPesanan(
-    BuildContext context,
-    Pesanan item,
-  ) {
+  Widget _buildKartuPesanan(BuildContext context, Pesanan item) {
     final kantin = DummyData.cariKantin(item.kantinId);
     final warna = _warnaStatus(item.status);
 
@@ -245,11 +238,7 @@ class RiwayatPesananPage extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _ikonStatus(item.status),
-                        size: 14,
-                        color: warna,
-                      ),
+                      Icon(_ikonStatus(item.status), size: 14, color: warna),
                       const SizedBox(width: 4),
                       Text(
                         item.status,
@@ -265,46 +254,41 @@ class RiwayatPesananPage extends StatelessWidget {
               ],
             ),
             const Divider(height: 26),
-            ...item.items.map(
-              (detail) {
-                final menu = DummyData.cariMenu(detail.menuId);
+            ...item.items.map((detail) {
+              final menu = DummyData.cariMenu(detail.menuId);
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          menu?.nama ?? detail.menuId,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${detail.jumlah}x',
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        menu?.nama ?? detail.menuId,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: AppTheme.textSecondary,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${detail.jumlah}x',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
                   'Total pembayaran',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                 ),
                 Text(
                   _rupiah(item.total),
@@ -338,10 +322,7 @@ class RiwayatPesananPage extends StatelessWidget {
                 },
                 child: const Text(
                   'Lihat Detail Pesanan',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
             ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/app_gradients.dart';
@@ -30,9 +29,7 @@ class AppDecoratedCard extends StatelessWidget {
     super.key,
     required this.child,
     this.variant = AppCardVariant.white,
-    this.padding = const EdgeInsets.all(
-      AppSpacing.pagePadding,
-    ),
+    this.padding = const EdgeInsets.all(AppSpacing.pagePadding),
     this.radius = AppSpacing.cardRadius,
     this.height,
     this.showPattern = false,
@@ -49,14 +46,11 @@ class AppDecoratedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = variant == AppCardVariant.maroon;
 
-    final tint = overlayColor ??
-        (isDark ? Colors.white : AppTheme.primary);
+    final tint = overlayColor ?? (isDark ? Colors.white : AppTheme.primary);
 
-    final opacity =
-        overlayOpacity.clamp(0.0, 1.0).toDouble();
+    final opacity = overlayOpacity.clamp(0.0, 1.0).toDouble();
 
-    final borderRadius =
-        BorderRadius.circular(radius);
+    final borderRadius = BorderRadius.circular(radius);
 
     return Container(
       width: double.infinity,
@@ -65,24 +59,16 @@ class AppDecoratedCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
 
-        gradient: AppGradients.forVariant(
-          variant,
-        ),
+        gradient: AppGradients.forVariant(variant),
 
         borderRadius: borderRadius,
 
-        border: showBorder
-            ? Border.all(
-                color: AppTheme.divider,
-              )
-            : null,
+        border: showBorder ? Border.all(color: AppTheme.divider) : null,
 
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: 0.05,
-                  ),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 18,
                   offset: const Offset(0, 5),
                 ),
@@ -99,10 +85,7 @@ class AppDecoratedCard extends StatelessWidget {
             if (useAbstractImage)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: Image.asset(
-                    AppAssets.abstractCard,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.asset(AppAssets.abstractCard, fit: BoxFit.cover),
                 ),
               ),
 
@@ -114,9 +97,7 @@ class AppDecoratedCard extends StatelessWidget {
                     AppAssets.abstractOverlayLandscape,
                     fit: BoxFit.fill,
 
-                    color: tint.withValues(
-                      alpha: opacity,
-                    ),
+                    color: tint.withValues(alpha: opacity),
 
                     colorBlendMode: BlendMode.srcIn,
                   ),
@@ -130,16 +111,12 @@ class AppDecoratedCard extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       image: DecorationImage(
-                        image: const AssetImage(
-                          AppAssets.foodPatternLight,
-                        ),
+                        image: const AssetImage(AppAssets.foodPatternLight),
                         repeat: ImageRepeat.repeat,
                         scale: 4,
 
                         colorFilter: ColorFilter.mode(
-                          tint.withValues(
-                            alpha: opacity,
-                          ),
+                          tint.withValues(alpha: opacity),
                           BlendMode.srcIn,
                         ),
                       ),

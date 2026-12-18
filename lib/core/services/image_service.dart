@@ -87,10 +87,7 @@ class ImageService {
           WebUiSettings(
             context: context,
             presentStyle: WebPresentStyle.page,
-            size: const CropperSize(
-              width: 400,
-              height: 400,
-            ),
+            size: const CropperSize(width: 400, height: 400),
           ),
       ],
     );
@@ -107,17 +104,14 @@ class ImageService {
 
     // Pemrosesan di isolate pada Android.
     // Pada Web, compute berjalan di event loop.
-    final result = await compute(
-      _processImage,
-      <String, dynamic>{
-        'bytes': croppedBytes,
-        'width': config.width,
-        'height': config.height,
-        'targetBytes': config.targetBytes,
-        'maxBytes': config.maxBytes,
-        'originalBytes': originalBytes,
-      },
-    );
+    final result = await compute(_processImage, <String, dynamic>{
+      'bytes': croppedBytes,
+      'width': config.width,
+      'height': config.height,
+      'targetBytes': config.targetBytes,
+      'maxBytes': config.maxBytes,
+      'originalBytes': originalBytes,
+    });
 
     debugPrint('[ImageService] Kompresi berhasil.');
     debugPrint('[ImageService] Ukuran akhir: ${result.sizeKb} KB.');
@@ -132,24 +126,19 @@ class ImageService {
     required AppImageType type,
   }) async {
     if (bytes.isEmpty) {
-      throw const FormatException(
-        'Data gambar kosong.',
-      );
+      throw const FormatException('Data gambar kosong.');
     }
 
     final config = ImageConfig.forType(type);
 
-    return compute(
-      _processImage,
-      <String, dynamic>{
-        'bytes': bytes,
-        'width': config.width,
-        'height': config.height,
-        'targetBytes': config.targetBytes,
-        'maxBytes': config.maxBytes,
-        'originalBytes': bytes.lengthInBytes,
-      },
-    );
+    return compute(_processImage, <String, dynamic>{
+      'bytes': bytes,
+      'width': config.width,
+      'height': config.height,
+      'targetBytes': config.targetBytes,
+      'maxBytes': config.maxBytes,
+      'originalBytes': bytes.lengthInBytes,
+    });
   }
 
   // Membalik gambar secara horizontal.
@@ -159,24 +148,19 @@ class ImageService {
   }) async {
     final config = ImageConfig.forType(type);
 
-    return compute(
-      _mirrorProcessedImage,
-      <String, dynamic>{
-        'bytes': image.bytes,
-        'width': config.width,
-        'height': config.height,
-        'targetBytes': config.targetBytes,
-        'maxBytes': config.maxBytes,
-        'originalBytes': image.originalBytes,
-      },
-    );
+    return compute(_mirrorProcessedImage, <String, dynamic>{
+      'bytes': image.bytes,
+      'width': config.width,
+      'height': config.height,
+      'targetBytes': config.targetBytes,
+      'maxBytes': config.maxBytes,
+      'originalBytes': image.originalBytes,
+    });
   }
 }
 
 // Fungsi terpisah untuk proses kompresi.
-ProcessedImage _processImage(
-  Map<String, dynamic> data,
-) {
+ProcessedImage _processImage(Map<String, dynamic> data) {
   final bytes = data['bytes'] as Uint8List;
 
   final width = data['width'] as int;
@@ -190,9 +174,7 @@ ProcessedImage _processImage(
   final decoded = img.decodeImage(bytes);
 
   if (decoded == null) {
-    throw FormatException(
-      'Format gambar tidak dapat diproses.',
-    );
+    throw FormatException('Format gambar tidak dapat diproses.');
   }
 
   final oriented = img.bakeOrientation(decoded);
@@ -210,14 +192,12 @@ ProcessedImage _processImage(
     );
   } else {
     final targetRatio = width / height;
-    final sourceRatio =
-        oriented.width / oriented.height;
+    final sourceRatio = oriented.width / oriented.height;
 
     img.Image cropped = oriented;
 
     if (sourceRatio > targetRatio) {
-      final cropWidth =
-          (oriented.height * targetRatio).round();
+      final cropWidth = (oriented.height * targetRatio).round();
 
       cropped = img.copyCrop(
         oriented,
@@ -227,8 +207,7 @@ ProcessedImage _processImage(
         height: oriented.height,
       );
     } else if (sourceRatio < targetRatio) {
-      final cropHeight =
-          (oriented.width / targetRatio).round();
+      final cropHeight = (oriented.width / targetRatio).round();
 
       cropped = img.copyCrop(
         oriented,
@@ -258,29 +237,20 @@ ProcessedImage _processImage(
   img.compositeImage(cleanImage, output);
 
   // Turunkan kualitas JPEG secara bertahap.
-  Uint8List result = img.encodeJpg(
-    cleanImage,
-    quality: 90,
-  );
+  Uint8List result = img.encodeJpg(cleanImage, quality: 90);
 
   for (
     int quality = 85;
-    result.lengthInBytes > targetBytes &&
-        quality >= 30;
+    result.lengthInBytes > targetBytes && quality >= 30;
     quality -= 5
   ) {
-    result = img.encodeJpg(
-      cleanImage,
-      quality: quality,
-    );
+    result = img.encodeJpg(cleanImage, quality: quality);
   }
 
   // Jangan mengembalikan gambar yang melebihi
   // batas maksimum bucket.
   if (result.lengthInBytes > maxBytes) {
-    throw StateError(
-      'Ukuran foto masih terlalu besar.',
-    );
+    throw StateError('Ukuran foto masih terlalu besar.');
   }
 
   return ProcessedImage(
@@ -292,25 +262,19 @@ ProcessedImage _processImage(
 }
 
 // Memproses mirroring di isolate.
-ProcessedImage _mirrorProcessedImage(
-  Map<String, dynamic> data,
-) {
+ProcessedImage _mirrorProcessedImage(Map<String, dynamic> data) {
   final bytes = data['bytes'] as Uint8List;
 
   final decoded = img.decodeImage(bytes);
 
   if (decoded == null) {
-    throw const FormatException(
-      'Foto tidak dapat diproses.',
-    );
+    throw const FormatException('Foto tidak dapat diproses.');
   }
 
   final mirrored = img.flipHorizontal(decoded);
 
-  return _processImage(
-    <String, dynamic>{
-      ...data,
-      'bytes': img.encodePng(mirrored),
-    },
-  );
+  return _processImage(<String, dynamic>{
+    ...data,
+    'bytes': img.encodePng(mirrored),
+  });
 }

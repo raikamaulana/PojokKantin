@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/dummy_data.dart';
@@ -24,19 +23,12 @@ class _KeranjangPageState extends State<KeranjangPage> {
 
     // Contoh isi keranjang sementara.
     _items = [
-      _ItemKeranjang(
-        menu: DummyData.cariMenu('M001')!,
-        jumlah: 1,
-      ),
-      _ItemKeranjang(
-        menu: DummyData.cariMenu('M003')!,
-        jumlah: 1,
-      ),
+      _ItemKeranjang(menu: DummyData.cariMenu('M001')!, jumlah: 1),
+      _ItemKeranjang(menu: DummyData.cariMenu('M003')!, jumlah: 1),
     ];
   }
 
-  int get _total =>
-      _items.fold(0, (total, item) => total + item.subtotal);
+  int get _total => _items.fold(0, (total, item) => total + item.subtotal);
 
   String _rupiah(int nominal) {
     final angka = nominal.toString();
@@ -96,10 +88,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
         ),
         title: const Text(
           'Keranjang',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
 
@@ -253,9 +242,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
                         aksi: () => _ubahJumlah(item, -1),
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
                           '${item.jumlah}',
                           style: const TextStyle(
@@ -288,10 +275,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
     );
   }
 
-  Widget _tombolJumlah({
-    required IconData ikon,
-    required VoidCallback aksi,
-  }) {
+  Widget _tombolJumlah({required IconData ikon, required VoidCallback aksi}) {
     return InkWell(
       onTap: aksi,
       borderRadius: BorderRadius.circular(8),
@@ -302,11 +286,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
           color: AppTheme.tint,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(
-          ikon,
-          size: 18,
-          color: AppTheme.primary,
-        ),
+        child: Icon(ikon, size: 18, color: AppTheme.primary),
       ),
     );
   }
@@ -316,9 +296,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       decoration: const BoxDecoration(
         color: AppTheme.surface,
-        border: Border(
-          top: BorderSide(color: AppTheme.divider),
-        ),
+        border: Border(top: BorderSide(color: AppTheme.divider)),
       ),
       child: SafeArea(
         top: false,
@@ -327,10 +305,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
           children: [
             const Text(
               'Ringkasan Belanja',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Row(
@@ -338,9 +313,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
               children: [
                 const Text(
                   'Total harga',
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                  ),
+                  style: TextStyle(color: AppTheme.textSecondary),
                 ),
                 Text(
                   _rupiah(_total),
@@ -363,18 +336,12 @@ class _KeranjangPageState extends State<KeranjangPage> {
                 onPressed: _items.isEmpty
                     ? null
                     : () {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.checkout,
-                        );
+                        Navigator.pushNamed(context, AppRoutes.checkout);
                       },
                 icon: const Icon(Icons.receipt_long_outlined),
                 label: const Text(
                   'Checkout',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -417,10 +384,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
             const Text(
               'Yuk, pilih makanan dan minuman favoritmu!',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.textSecondary,
-              ),
+              style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
             ),
             const SizedBox(height: 20),
             OutlinedButton(
@@ -444,10 +408,7 @@ class _ItemKeranjang {
   final MenuKantin menu;
   int jumlah;
 
-  _ItemKeranjang({
-    required this.menu,
-    required this.jumlah,
-  });
+  _ItemKeranjang({required this.menu, required this.jumlah});
 
   int get subtotal => menu.harga * jumlah;
 }

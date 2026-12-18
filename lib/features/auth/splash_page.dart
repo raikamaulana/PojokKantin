@@ -14,7 +14,6 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashPageState();
 }
 
-
 class _SplashPageState extends State<SplashPage> {
   bool _isChecking = false;
   bool _hasNavigated = false;
@@ -28,17 +27,13 @@ class _SplashPageState extends State<SplashPage> {
 
     if (uri == null) return {};
 
-    final params = <String, String>{
-      ...uri.queryParameters,
-    };
+    final params = <String, String>{...uri.queryParameters};
 
     // Sebagian callback menyimpan informasi
     // pada fragment URL.
     if (uri.fragment.contains('=')) {
       try {
-        params.addAll(
-          Uri.splitQueryString(uri.fragment),
-        );
+        params.addAll(Uri.splitQueryString(uri.fragment));
       } catch (_) {
         // Abaikan fragment yang bukan query string.
       }
@@ -56,16 +51,14 @@ class _SplashPageState extends State<SplashPage> {
 
   bool get _hasCallbackError {
     final params = _getCallbackParams();
-    return params.containsKey('error') ||
-        params.containsKey('error_code');
+    return params.containsKey('error') || params.containsKey('error_code');
   }
 
   @override
   void initState() {
     super.initState();
 
-    _authSubscription =
-        AuthService.authStateChanges.listen(
+    _authSubscription = AuthService.authStateChanges.listen(
       (state) {
         if (!mounted || _hasNavigated) return;
 
@@ -101,11 +94,7 @@ class _SplashPageState extends State<SplashPage> {
 
     _hasNavigated = true;
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      destination,
-      (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
   }
 
   Future<void> _waitForCallbackSession() async {
@@ -113,17 +102,13 @@ class _SplashPageState extends State<SplashPage> {
       return;
     }
 
-    final deadline = DateTime.now().add(
-      const Duration(seconds: 15),
-    );
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
 
     while (mounted &&
         !AuthService.isLoggedIn &&
         _errorMessage == null &&
         DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(
-        const Duration(milliseconds: 250),
-      );
+      await Future<void>.delayed(const Duration(milliseconds: 250));
     }
   }
 
@@ -139,9 +124,7 @@ class _SplashPageState extends State<SplashPage> {
 
     try {
       // Pertahankan durasi minimum splash screen.
-      await Future<void>.delayed(
-        const Duration(seconds: 2),
-      );
+      await Future<void>.delayed(const Duration(seconds: 2));
 
       if (!mounted) return;
 
@@ -187,27 +170,20 @@ class _SplashPageState extends State<SplashPage> {
 
       final hadSession = AuthService.isLoggedIn;
 
-      final hasSession =
-          await AuthService.restoreSession();
+      final hasSession = await AuthService.restoreSession();
 
       if (!mounted) return;
 
       if (!hasSession) {
-        _navigate(
-          hadSession
-              ? AppRoutes.login
-              : AppRoutes.onboarding,
-        );
+        _navigate(hadSession ? AppRoutes.login : AppRoutes.onboarding);
         return;
       }
 
-      final profile =
-          await AuthService.getCurrentProfile();
+      final profile = await AuthService.getCurrentProfile();
 
       if (!mounted) return;
 
-      final destination =
-          SessionRouter.resolve(profile);
+      final destination = SessionRouter.resolve(profile);
 
       _navigate(destination);
     } on AuthException catch (e) {
@@ -330,7 +306,7 @@ class _SplashPageState extends State<SplashPage> {
                 ),
 
                 const SizedBox(height: 40),
-                
+
                 if (_errorMessage == null) ...[
                   CircularProgressIndicator(
                     strokeWidth: 3,
@@ -342,9 +318,7 @@ class _SplashPageState extends State<SplashPage> {
                   Text(
                     'Memuat aplikasi...',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.6,
-                      ),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
                 ] else ...[
@@ -359,9 +333,7 @@ class _SplashPageState extends State<SplashPage> {
                   Text(
                     _errorMessage!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: theme.colorScheme.error,
-                    ),
+                    style: TextStyle(color: theme.colorScheme.error),
                   ),
 
                   const SizedBox(height: 20),

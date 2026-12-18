@@ -11,8 +11,7 @@ class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() =>
-      _RegisterPageState();
+  State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
@@ -21,8 +20,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _namaController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController =
-      TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
   bool _isGoogleLoading = false;
@@ -40,9 +38,9 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Validasi format email.
@@ -53,9 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
       return 'Email wajib diisi.';
     }
 
-    final emailPattern = RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    );
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
     if (!emailPattern.hasMatch(email)) {
       return 'Format email tidak valid.';
@@ -120,8 +116,7 @@ class _RegisterPageState extends State<RegisterPage> {
             icon: Icon(
               Icons.mark_email_unread_outlined,
               size: 48,
-              color: Theme.of(dialogContext)
-                  .colorScheme.primary,
+              color: Theme.of(dialogContext).colorScheme.primary,
             ),
             title: const Text('Verifikasi Email'),
             content: Text(
@@ -157,9 +152,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
       switch (e.code) {
         case 'weak_password':
-          _showMessage(
-            'Password belum memenuhi persyaratan keamanan.',
-          );
+          _showMessage('Password belum memenuhi persyaratan keamanan.');
           break;
 
         case 'user_already_exists':
@@ -186,9 +179,7 @@ class _RegisterPageState extends State<RegisterPage> {
           break;
 
         case 'signup_disabled':
-          _showMessage(
-            'Pendaftaran akun sedang dinonaktifkan.',
-          );
+          _showMessage('Pendaftaran akun sedang dinonaktifkan.');
           break;
 
         default:
@@ -226,17 +217,14 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     try {
-      final launched =
-          await AuthService.signInWithGoogle();
+      final launched = await AuthService.signInWithGoogle();
 
       if (!launched) {
         AuthSessionListener.cancelGoogleSignIn();
 
         if (!mounted) return;
 
-        _showMessage(
-          'Halaman Google Sign-In gagal dibuka.',
-        );
+        _showMessage('Halaman Google Sign-In gagal dibuka.');
       }
     } on UnsupportedError {
       AuthSessionListener.cancelGoogleSignIn();
@@ -252,9 +240,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (!mounted) return;
 
-      _showMessage(
-        'Google Sign-In gagal. ${e.message}',
-      );
+      _showMessage('Google Sign-In gagal. ${e.message}');
     } catch (_) {
       AuthSessionListener.cancelGoogleSignIn();
 
@@ -280,17 +266,14 @@ class _RegisterPageState extends State<RegisterPage> {
     return PopScope(
       canPop: !_isBusy,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Register'),
-        ),
+        appBar: AppBar(title: const Text('Register')),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 12),
 
@@ -305,8 +288,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   Text(
                     'Pojok Kantin',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium
-                        ?.copyWith(
+                    style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -316,8 +298,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   Text(
                     '-- UNSIKA --',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.primary,
                     ),
                   ),
@@ -326,8 +307,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   Text(
                     'Buat Akun Baru',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(
+                    style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -347,21 +327,16 @@ class _RegisterPageState extends State<RegisterPage> {
                   TextFormField(
                     controller: _namaController,
                     enabled: !_isBusy,
-                    textCapitalization:
-                        TextCapitalization.words,
+                    textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: 'Nama Lengkap',
-                      prefixIcon: const Icon(
-                        Icons.person_outline,
-                      ),
+                      prefixIcon: const Icon(Icons.person_outline),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
-                      if (value == null ||
-                          value.trim().isEmpty) {
+                      if (value == null || value.trim().isEmpty) {
                         return 'Nama lengkap wajib diisi.';
                       }
 
@@ -375,17 +350,13 @@ class _RegisterPageState extends State<RegisterPage> {
                   TextFormField(
                     controller: _emailController,
                     enabled: !_isBusy,
-                    keyboardType:
-                        TextInputType.emailAddress,
+                    keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
                     decoration: InputDecoration(
                       labelText: 'Email',
-                      prefixIcon: const Icon(
-                        Icons.email_outlined,
-                      ),
+                      prefixIcon: const Icon(Icons.email_outlined),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: _validateEmail,
@@ -403,9 +374,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     decoration: InputDecoration(
                       labelText: 'Password',
                       helperText: 'Minimal 8 karakter',
-                      prefixIcon: const Icon(
-                        Icons.lock_outline,
-                      ),
+                      prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
@@ -414,19 +383,16 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         onPressed: () {
                           setState(() {
-                            _obscurePassword =
-                                !_obscurePassword;
+                            _obscurePassword = !_obscurePassword;
                           });
                         },
                       ),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
-                      if (value == null ||
-                          value.isEmpty) {
+                      if (value == null || value.isEmpty) {
                         return 'Password wajib diisi.';
                       }
 
@@ -449,9 +415,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     enableSuggestions: false,
                     decoration: InputDecoration(
                       labelText: 'Konfirmasi Password',
-                      prefixIcon: const Icon(
-                        Icons.lock_reset_outlined,
-                      ),
+                      prefixIcon: const Icon(Icons.lock_reset_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscureConfirmPassword
@@ -460,24 +424,20 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         onPressed: () {
                           setState(() {
-                            _obscureConfirmPassword =
-                                !_obscureConfirmPassword;
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
                           });
                         },
                       ),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
-                      if (value == null ||
-                          value.isEmpty) {
+                      if (value == null || value.isEmpty) {
                         return 'Konfirmasi password wajib diisi.';
                       }
 
-                      if (value !=
-                          _passwordController.text) {
+                      if (value != _passwordController.text) {
                         return 'Password tidak sama.';
                       }
 
@@ -488,17 +448,12 @@ class _RegisterPageState extends State<RegisterPage> {
                   const SizedBox(height: 24),
 
                   FilledButton(
-                    onPressed: _isBusy
-                        ? null
-                        : _register,
+                    onPressed: _isBusy ? null : _register,
                     child: _isLoading
                         ? const SizedBox(
                             height: 20,
                             width: 20,
-                            child:
-                                CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('Daftar Akun'),
                   ),
@@ -511,9 +466,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         : () {
                             Navigator.pop(context);
                           },
-                    child: const Text(
-                      'Kembali ke Login',
-                    ),
+                    child: const Text('Kembali ke Login'),
                   ),
 
                   const SizedBox(height: 24),

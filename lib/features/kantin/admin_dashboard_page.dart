@@ -182,7 +182,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             _shortcut(
                               icon: Icons.assignment_outlined,
                               title: 'Permintaan Perubahan Status',
-                              subtitle: 'Kelola permintaan perubahan status kantin',
+                              subtitle:
+                                  'Kelola permintaan perubahan status kantin',
                               route: AppRoutes.adminStatusRequests,
                             ),
                             const SizedBox(height: 16),

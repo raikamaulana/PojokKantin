@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,8 +9,7 @@ import 'services/auth_service.dart';
 class AuthSessionListener {
   AuthSessionListener._();
 
-  static final navigatorKey =
-      GlobalKey<NavigatorState>();
+  static final navigatorKey = GlobalKey<NavigatorState>();
 
   static StreamSubscription<AuthState>? _subscription;
 
@@ -31,8 +29,7 @@ class AuthSessionListener {
   static void start() {
     if (_subscription != null) return;
 
-    _subscription =
-        AuthService.authStateChanges.listen(
+    _subscription = AuthService.authStateChanges.listen(
       (state) {
         if (state.event == AuthChangeEvent.signedOut) {
           _isGooglePending = false;
@@ -53,8 +50,7 @@ class AuthSessionListener {
         final context = navigatorKey.currentContext;
 
         if (context != null && context.mounted) {
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             const SnackBar(
               content: Text(
                 'Google Sign-In belum berhasil. '
@@ -82,10 +78,7 @@ class AuthSessionListener {
     try {
       // Gunakan Splash sebagai satu pintu
       // pemeriksaan session dan profil.
-      navigator.pushNamedAndRemoveUntil(
-        AppRoutes.splash,
-        (route) => false,
-      );
+      navigator.pushNamedAndRemoveUntil(AppRoutes.splash, (route) => false);
     } finally {
       _isRouting = false;
     }

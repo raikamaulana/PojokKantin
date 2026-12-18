@@ -20,17 +20,13 @@ class GoogleSignInButton extends StatelessWidget {
         minimumSize: const Size(double.infinity, 48),
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF3C4043),
-        side: const BorderSide(
-          color: Color(0xFFDADCE0),
-        ),
+        side: const BorderSide(color: Color(0xFFDADCE0)),
       ),
       icon: isLoading
           ? const SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Text(
               'G',
@@ -40,9 +36,7 @@ class GoogleSignInButton extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-      label: Text(
-        isLoading ? 'Menghubungkan...' : label,
-      ),
+      label: Text(isLoading ? 'Menghubungkan...' : label),
     );
   }
 }

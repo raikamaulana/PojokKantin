@@ -7,11 +7,7 @@ class KantinCard extends StatelessWidget {
   final Kantin kantin;
   final VoidCallback? onTap;
 
-  const KantinCard({
-    super.key,
-    required this.kantin,
-    this.onTap,
-  });
+  const KantinCard({super.key, required this.kantin, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +43,9 @@ class KantinCard extends StatelessWidget {
                     kantin.nama,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   const SizedBox(height: 6),
@@ -75,10 +72,7 @@ class KantinCard extends StatelessWidget {
 
                   Row(
                     children: [
-                      const Icon(
-                        Icons.access_time_outlined,
-                        size: 16,
-                      ),
+                      const Icon(Icons.access_time_outlined, size: 16),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(

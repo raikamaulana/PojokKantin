@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/app_typography.dart';
@@ -26,13 +25,11 @@ class AppSectionHeader extends StatelessWidget {
       children: [
         Expanded(
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: AppTypography.sectionTitle
-                    .copyWith(
+                style: AppTypography.sectionTitle.copyWith(
                   color: AppTheme.textPrimary,
                 ),
               ),
@@ -42,8 +39,7 @@ class AppSectionHeader extends StatelessWidget {
 
                 Text(
                   subtitle!,
-                  style: AppTypography.description
-                      .copyWith(
+                  style: AppTypography.description.copyWith(
                     color: AppTheme.textSecondary,
                   ),
                 ),
@@ -52,8 +48,7 @@ class AppSectionHeader extends StatelessWidget {
           ),
         ),
 
-        if (actionLabel != null &&
-            onAction != null)
+        if (actionLabel != null && onAction != null)
           TextButton(
             onPressed: onAction,
 
@@ -62,18 +57,14 @@ class AppSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   actionLabel!,
-                  style: AppTypography.caption
-                      .copyWith(
+                  style: AppTypography.caption.copyWith(
                     color: AppTheme.primary,
                   ),
                 ),
 
                 const SizedBox(width: 4),
 
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                ),
+                const Icon(Icons.chevron_right_rounded, size: 18),
               ],
             ),
           ),

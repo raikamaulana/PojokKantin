@@ -6,6 +6,7 @@ import '../../core/app_gradients.dart';
 import '../../core/app_typography.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/models/kantin_model.dart';
+import '../../core/models/catalog_menu.dart';
 import '../../core/models/image_config.dart';
 import '../../core/models/user_profile.dart';
 import '../../core/notifiers/profile_notifier.dart';
@@ -25,6 +26,8 @@ import '../../shared/notification_bell.dart';
 import '../../shared/app_error_state.dart';
 import '../../shared/app_loading.dart';
 import '../../core/services/kantin_service.dart';
+import '../../core/services/menu_catalog_service.dart';
+import 'catalog_menu_grid.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -40,6 +43,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _profileError;
   int _profileRequestId = 0;
   List<KantinModel> _kantins = [];
+  List<CatalogMenu> _menus = [];
+  String? _menuError;
   String? _catalogOwner;
   String? _catalogError;
   bool _catalogLoading = true;
@@ -56,8 +61,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       _catalogLoading = true;
       _catalogError = null;
+      _menuError = null;
       if (_catalogOwner != owner) {
         _kantins = [];
+        _menus = [];
       }
       _catalogOwner = owner;
     });
@@ -68,11 +75,36 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           AuthService.currentUser?.id != owner) {
         return;
       }
-      setState(() => _kantins = rows);
+      final approvedIds = rows.map((k) => k.id).toSet();
+      setState(() {
+        _kantins = rows;
+        _menus = _menus
+            .where((m) => approvedIds.contains(m.kantin.id))
+            .toList();
+      });
+      try {
+        final menus = await MenuCatalogService.getMenus(rows);
+        if (!mounted ||
+            request != _catalogRequest ||
+            AuthService.currentUser?.id != owner) {
+          return;
+        }
+        setState(() => _menus = menus);
+      } catch (_) {
+        if (mounted &&
+            request == _catalogRequest &&
+            AuthService.currentUser?.id == owner) {
+          setState(() {
+            _menus = [];
+            _menuError = 'Gagal memuat menu. Periksa koneksi internet.';
+          });
+        }
+      }
     } catch (_) {
       if (mounted && request == _catalogRequest) {
         setState(() {
           _kantins = [];
+          _menus = [];
           _catalogError = 'Gagal memuat kantin. Periksa koneksi internet.';
         });
       }
@@ -89,6 +121,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _openCatalog([String? id]) async {
     await Navigator.pushNamed(context, AppRoutes.kantinMenuList, arguments: id);
+    if (mounted) {
+      await _loadKantins();
+    }
+  }
+
+  Future<void> _openMenu(String menuId) async {
+    await Navigator.pushNamed(context, AppRoutes.menuDetail, arguments: menuId);
     if (mounted) {
       await _loadKantins();
     }
@@ -317,7 +356,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       style: AppTypography.body,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Cari nama atau lokasi kantin...',
+        hintText: 'Cari menu atau kantin...',
         hintStyle: AppTypography.description.copyWith(
           color: AppTheme.textSecondary,
         ),
@@ -365,7 +404,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   .toLowerCase()
                   .contains(query);
             })
-            .toList();
+            .toList()
+          ..sort((a, b) {
+            final status = (b.isOperationallyOpen ? 1 : 0).compareTo(
+              a.isOperationallyOpen ? 1 : 0,
+            );
+            if (status != 0) {
+              return status;
+            }
+            final name = a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
+            return name == 0 ? a.id.compareTo(b.id) : name;
+          });
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -499,15 +548,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         const SizedBox(height: AppSpacing.sectionGap),
                         const AppSectionHeader(
                           title: 'Pilihan Menu',
-                          subtitle: 'Katalog menu sedang disiapkan.',
+                          subtitle: 'Temukan makanan dan minuman favoritmu.',
                         ),
                         const SizedBox(height: 12),
-                        const AppDecoratedCard(
-                          showBorder: true,
-                          child: Text(
-                            'Menu makanan dan minuman akan tersedia setelah integrasi modul Menu.',
+                        if (_catalogLoading && _menus.isEmpty)
+                          const AppLoading(message: 'Memuat menu...')
+                        else if (_catalogError != null || _menuError != null)
+                          AppErrorState(
+                            message: _menuError ?? 'Gagal memuat katalog menu.',
+                            onRetry: _loadKantins,
+                          )
+                        else
+                          CatalogMenuGrid(
+                            key: ValueKey(_catalogOwner),
+                            menus: _catalogOwner == AuthService.currentUser?.id
+                                ? _menus
+                                : const <CatalogMenu>[],
+                            query: query,
+                            onTap: _openMenu,
                           ),
-                        ),
                         const SizedBox(height: 20),
                       ],
                     ),

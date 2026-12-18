@@ -19,8 +19,7 @@ class ProtectedRoute extends StatefulWidget {
   });
 
   @override
-  State<ProtectedRoute> createState() =>
-      _ProtectedRouteState();
+  State<ProtectedRoute> createState() => _ProtectedRouteState();
 }
 
 class _ProtectedRouteState extends State<ProtectedRoute> {
@@ -37,8 +36,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
   void initState() {
     super.initState();
 
-    _authSubscription =
-        AuthService.authStateChanges.listen(
+    _authSubscription = AuthService.authStateChanges.listen(
       (state) {
         if (!mounted) return;
 
@@ -76,8 +74,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
     });
 
     try {
-      final hasSession =
-          await AuthService.restoreSession();
+      final hasSession = await AuthService.restoreSession();
 
       if (!mounted) return;
 
@@ -85,14 +82,12 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
 
       final userId = AuthService.currentUser?.id;
 
-      final profile =
-          await AuthService.getCurrentProfile();
+      final profile = await AuthService.getCurrentProfile();
 
       if (!mounted) return;
 
       // Pastikan akun tidak berubah saat request.
-      if (!AuthService.isLoggedIn ||
-          AuthService.currentUser?.id != userId) {
+      if (!AuthService.isLoggedIn || AuthService.currentUser?.id != userId) {
         return;
       }
 
@@ -118,16 +113,10 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
   }
 
   void _goTo(String destination) {
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      destination,
-      (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
   }
 
-  String _safeDestination(
-    Map<String, dynamic> profile,
-  ) {
+  String _safeDestination(Map<String, dynamic> profile) {
     try {
       return SessionRouter.resolve(profile);
     } catch (_) {
@@ -138,11 +127,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (!AuthService.isLoggedIn) {
@@ -177,10 +162,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
       );
     }
 
-    if (!RouteGuard.canAccess(
-      widget.routeName,
-      profile,
-    )) {
+    if (!RouteGuard.canAccess(widget.routeName, profile)) {
       return _buildNotice(
         icon: Icons.gpp_bad_outlined,
         title: 'Akses Ditolak',
@@ -219,11 +201,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 72,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(icon, size: 72, color: theme.colorScheme.primary),
               const SizedBox(height: 20),
               Text(
                 title,
@@ -231,15 +209,9 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-              ),
+              Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: onPressed,
-                child: Text(buttonText),
-              ),
+              FilledButton(onPressed: onPressed, child: Text(buttonText)),
             ],
           ),
         ),

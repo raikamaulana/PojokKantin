@@ -21,10 +21,7 @@ class KantinStatus {
     return hour * 60 + minute;
   }
 
-  static bool isWithinOperationalHours(
-    Kantin kantin, {
-    DateTime? now,
-  }) {
+  static bool isWithinOperationalHours(Kantin kantin, {DateTime? now}) {
     final waktu = now ?? DateTime.now();
     final buka = _menit(kantin.jamBuka);
     final tutup = _menit(kantin.jamTutup);
@@ -40,12 +37,8 @@ class KantinStatus {
     return sekarang >= buka && sekarang < tutup;
   }
 
-  static bool isOutsideOperationalHours(
-    Kantin kantin, {
-    DateTime? now,
-  }) {
-    return isOpen(kantin) &&
-        !isWithinOperationalHours(kantin, now: now);
+  static bool isOutsideOperationalHours(Kantin kantin, {DateTime? now}) {
+    return isOpen(kantin) && !isWithinOperationalHours(kantin, now: now);
   }
 
   static String badgeLabel(Kantin kantin) {

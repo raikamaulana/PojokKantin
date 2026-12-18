@@ -1,8 +1,4 @@
-enum AppImageType {
-  profile,
-  kantin,
-  menu,
-}
+enum AppImageType { profile, kantin, menu }
 
 class ImageConfig {
   final int width;

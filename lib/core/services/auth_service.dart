@@ -20,9 +20,7 @@ class AuthService {
   static bool get hasGoogleIdentity {
     final identities = currentUser?.identities;
 
-    return identities?.any(
-          (identity) => identity.provider == 'google',
-        ) ??
+    return identities?.any((identity) => identity.provider == 'google') ??
         false;
   }
 
@@ -63,8 +61,7 @@ class AuthService {
       final data = identity.identityData;
 
       final url =
-          validateUrl(data?['avatar_url']) ??
-          validateUrl(data?['picture']);
+          validateUrl(data?['avatar_url']) ?? validateUrl(data?['picture']);
 
       if (url != null) return url;
     }
@@ -79,8 +76,8 @@ class AuthService {
   // Memulihkan session saat aplikasi dibuka kembali.
   static Future<bool> restoreSession() async {
     final session = currentSession;
-    if (session == null) { 
-      return false; 
+    if (session == null) {
+      return false;
     }
 
     // Perbarui session jika access token kedaluwarsa.
@@ -108,13 +105,10 @@ class AuthService {
 
   // Login atau register menggunakan akun Google.
   static Future<bool> signInWithGoogle() async {
-    final isAndroid =
-        defaultTargetPlatform == TargetPlatform.android;
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
 
     if (!kIsWeb && !isAndroid) {
-      throw UnsupportedError(
-        'Platform ini belum mendukung Google Sign-In.',
-      );
+      throw UnsupportedError('Platform ini belum mendukung Google Sign-In.');
     }
 
     final redirectUrl = kIsWeb
@@ -127,9 +121,7 @@ class AuthService {
       authScreenLaunchMode: kIsWeb
           ? LaunchMode.platformDefault
           : LaunchMode.externalApplication,
-      queryParams: {
-        'prompt': 'select_account',
-      },
+      queryParams: {'prompt': 'select_account'},
     );
   }
 
@@ -142,26 +134,19 @@ class AuthService {
     return await _client.auth.signUp(
       email: email.trim().toLowerCase(),
       password: password,
-      data: {
-        'nama': nama.trim(),
-      },
+      data: {'nama': nama.trim()},
     );
   }
 
   // Mengambil profil pengguna dari database.
-  static Future<Map<String, dynamic>>
-      getCurrentProfile() async {
+  static Future<Map<String, dynamic>> getCurrentProfile() async {
     final user = currentUser;
 
     if (user == null) {
       throw StateError('Pengguna belum login.');
     }
 
-    return await _client
-        .from('profiles')
-        .select()
-        .eq('id', user.id)
-        .single();
+    return await _client.from('profiles').select().eq('id', user.id).single();
   }
 
   // Logout dari Supabase Authentication.

@@ -23,10 +23,7 @@ class DetailPesananMasukPage extends StatelessWidget {
           toolbarHeight: 68,
           title: const Text(
             'Detail Pesanan Masuk',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
@@ -35,9 +32,7 @@ class DetailPesananMasukPage extends StatelessWidget {
             ),
           ),
         ),
-        body: const Center(
-          child: Text('Data pesanan tidak ditemukan.'),
-        ),
+        body: const Center(child: Text('Data pesanan tidak ditemukan.')),
       );
     }
 
@@ -52,10 +47,7 @@ class DetailPesananMasukPage extends StatelessWidget {
         toolbarHeight: 68,
         title: const Text(
           'Detail Pesanan Masuk',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.only(
@@ -71,11 +63,7 @@ class DetailPesananMasukPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFFFFF),
-              Color(0xFFFFF5F6),
-              Color(0xFFF8DBE1),
-            ],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F6), Color(0xFFF8DBE1)],
           ),
         ),
         child: ListView(
@@ -94,14 +82,8 @@ class DetailPesananMasukPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _BarisInfo(
-                    label: 'Nomor pesanan',
-                    value: pesanan.id,
-                  ),
-                  _BarisInfo(
-                    label: 'Nama pembeli',
-                    value: pesanan.pembeli,
-                  ),
+                  _BarisInfo(label: 'Nomor pesanan', value: pesanan.id),
+                  _BarisInfo(label: 'Nama pembeli', value: pesanan.pembeli),
                   _BarisInfo(
                     label: 'Kantin',
                     value: kantin?.nama ?? pesanan.kantinId,
@@ -175,9 +157,7 @@ class DetailPesananMasukPage extends StatelessWidget {
                           ),
                           Text(
                             formatRupiah((menu?.harga ?? 0) * item.jumlah),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -214,16 +194,10 @@ class DetailPesananMasukPage extends StatelessWidget {
               height: 46,
               child: ElevatedButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                ),
+                icon: const Icon(Icons.arrow_back, size: 20),
                 label: const Text(
                   'Kembali ke Pesanan Masuk',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,
@@ -237,7 +211,7 @@ class DetailPesananMasukPage extends StatelessWidget {
             ),
           ],
         ),
-      ), 
+      ),
     );
   }
 }
@@ -256,20 +230,13 @@ class _BagianKartu extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppTheme.divider),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: child,
-      ),
+      child: Padding(padding: const EdgeInsets.all(16), child: child),
     );
   }
 }
 
 class _BarisInfo extends StatelessWidget {
-  const _BarisInfo({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _BarisInfo({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
@@ -286,9 +253,7 @@ class _BarisInfo extends StatelessWidget {
             flex: 4,
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-              ),
+              style: const TextStyle(color: AppTheme.textSecondary),
             ),
           ),
           const SizedBox(width: 12),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/dummy_data.dart';
@@ -69,10 +68,7 @@ class DetailPesananPage extends StatelessWidget {
           ),
           title: const Text(
             'Detail Pesanan',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
         body: const Center(
@@ -106,10 +102,7 @@ class DetailPesananPage extends StatelessWidget {
         ),
         title: const Text(
           'Detail Pesanan',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: Container(
@@ -119,11 +112,7 @@ class DetailPesananPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFFFFF),
-              Color(0xFFFFF5F6),
-              Color(0xFFF8DBE1),
-            ],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F6), Color(0xFFF8DBE1)],
           ),
         ),
         child: ListView(
@@ -140,11 +129,7 @@ class DetailPesananPage extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    Icon(
-                      _ikonStatus(pesanan.status),
-                      size: 54,
-                      color: warna,
-                    ),
+                    Icon(_ikonStatus(pesanan.status), size: 54, color: warna),
                     const SizedBox(height: 12),
                     Text(
                       pesanan.status,
@@ -186,30 +171,18 @@ class DetailPesananPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            _judulBagian(
-              Icons.storefront_outlined,
-              'Informasi Kantin',
-            ),
+            _judulBagian(Icons.storefront_outlined, 'Informasi Kantin'),
             const SizedBox(height: 10),
             _kartuInformasi([
               _barisInfo(
                 'Nama kantin',
                 kantin?.nama ?? 'Kantin tidak tersedia',
               ),
-              _barisInfo(
-                'Lokasi',
-                kantin?.lokasi ?? '-',
-              ),
-              _barisInfo(
-                'Jam pengambilan',
-                pesanan.jamAmbil,
-              ),
+              _barisInfo('Lokasi', kantin?.lokasi ?? '-'),
+              _barisInfo('Jam pengambilan', pesanan.jamAmbil),
             ]),
             const SizedBox(height: 20),
-            _judulBagian(
-              Icons.receipt_long_outlined,
-              'Rincian Pesanan',
-            ),
+            _judulBagian(Icons.receipt_long_outlined, 'Rincian Pesanan'),
             const SizedBox(height: 10),
             _kartuInformasi([
               ...pesanan.items.map((detail) {
@@ -286,21 +259,11 @@ class DetailPesananPage extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 20),
-            _judulBagian(
-              Icons.payments_outlined,
-              'Metode Pembayaran',
-            ),
+            _judulBagian(Icons.payments_outlined, 'Metode Pembayaran'),
             const SizedBox(height: 10),
             _kartuInformasi([
-              _barisInfo(
-                'Metode',
-                pesanan.metodePembayaran,
-              ),
-              _barisInfo(
-                'Total',
-                _rupiah(pesanan.total),
-                nilaiTebal: true,
-              ),
+              _barisInfo('Metode', pesanan.metodePembayaran),
+              _barisInfo('Total', _rupiah(pesanan.total), nilaiTebal: true),
             ]),
             const SizedBox(height: 24),
             SizedBox(
@@ -308,16 +271,10 @@ class DetailPesananPage extends StatelessWidget {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                ),
+                icon: const Icon(Icons.arrow_back, size: 20),
                 label: const Text(
                   'Kembali ke Riwayat Pesanan',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,
@@ -394,9 +351,7 @@ class DetailPesananPage extends StatelessWidget {
               textAlign: TextAlign.end,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: nilaiTebal
-                    ? FontWeight.bold
-                    : FontWeight.w500,
+                fontWeight: nilaiTebal ? FontWeight.bold : FontWeight.w500,
                 color: warnaNilai ?? AppTheme.textPrimary,
               ),
             ),

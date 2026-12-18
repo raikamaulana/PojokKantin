@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'app_empty_state.dart';
@@ -23,8 +22,7 @@ class AppErrorState extends StatelessWidget {
       title: title,
       description: message,
 
-      actionLabel:
-          onRetry == null ? null : 'Coba Lagi',
+      actionLabel: onRetry == null ? null : 'Coba Lagi',
 
       onAction: onRetry,
     );

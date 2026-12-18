@@ -1,14 +1,9 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 
-enum AppPhotoSource {
-  camera,
-  gallery,
-  google,
-}
+enum AppPhotoSource { camera, gallery, google }
 
 class ImagePickerSheet {
   ImagePickerSheet._();
@@ -25,9 +20,7 @@ class ImagePickerSheet {
       backgroundColor: Colors.white,
 
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
 
       builder: (sheetContext) {
@@ -37,17 +30,14 @@ class ImagePickerSheet {
           top: false,
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                20, 0, 20, 20,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
 
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Pilih Foto',
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -71,10 +61,7 @@ class ImagePickerSheet {
                       title: 'Kamera',
                       subtitle: 'Ambil foto baru',
                       onTap: () {
-                        Navigator.pop(
-                          sheetContext,
-                          AppPhotoSource.camera,
-                        );
+                        Navigator.pop(sheetContext, AppPhotoSource.camera);
                       },
                     ),
 
@@ -84,13 +71,9 @@ class ImagePickerSheet {
                   _sourceCard(
                     icon: Icons.photo_library_outlined,
                     title: 'Galeri',
-                    subtitle:
-                        'Pilih gambar dari perangkat',
+                    subtitle: 'Pilih gambar dari perangkat',
                     onTap: () {
-                      Navigator.pop(
-                        sheetContext,
-                        AppPhotoSource.gallery,
-                      );
+                      Navigator.pop(sheetContext, AppPhotoSource.gallery);
                     },
                   ),
                   if (showGoogleOption) ...[
@@ -102,10 +85,7 @@ class ImagePickerSheet {
                       subtitle: 'Ambil foto dari akun Google',
 
                       onTap: () {
-                        Navigator.pop(
-                          sheetContext,
-                          AppPhotoSource.google,
-                        );
+                        Navigator.pop(sheetContext, AppPhotoSource.google);
                       },
                     ),
                   ],
@@ -124,7 +104,7 @@ class ImagePickerSheet {
                 ],
               ),
             ),
-          )
+          ),
         );
       },
     );
@@ -142,9 +122,7 @@ class ImagePickerSheet {
 
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(
-          color: Color(0xFFEBD3D7),
-        ),
+        side: const BorderSide(color: Color(0xFFEBD3D7)),
       ),
 
       clipBehavior: Clip.antiAlias,
@@ -163,23 +141,17 @@ class ImagePickerSheet {
 
                 decoration: BoxDecoration(
                   color: AppTheme.primary,
-                  borderRadius:
-                      BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(14),
                 ),
 
-                child: Icon(
-                  icon,
-                  color: Colors.white,
-                  size: 24,
-                ),
+                child: Icon(icon, color: Colors.white, size: 24),
               ),
 
               const SizedBox(width: 14),
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
@@ -205,10 +177,7 @@ class ImagePickerSheet {
 
               const SizedBox(width: 8),
 
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppTheme.primary,
-              ),
+              const Icon(Icons.chevron_right_rounded, color: AppTheme.primary),
             ],
           ),
         ),

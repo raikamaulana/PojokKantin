@@ -40,7 +40,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Kantin? get _kantin =>
       _items.isEmpty ? null : DummyData.cariKantin(_items.first.menu.kantinId);
-  
+
   TimeOfDay? _parseJam(String value) {
     final bagian = value.split(RegExp(r'[:.]'));
 
@@ -74,8 +74,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   bool get _bukaDiLuarOperasional {
     final kantin = _kantin;
-    return kantin != null &&
-        KantinStatus.isOutsideOperationalHours(kantin);
+    return kantin != null && KantinStatus.isOutsideOperationalHours(kantin);
   }
 
   String? _validasiJamPengambilan(TimeOfDay pilihan) {
@@ -112,8 +111,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       if (buka != null) {
         final waktuBuka = _waktuHariIni(sekarang, buka);
 
-        if (batasTutup.isBefore(waktuBuka) &&
-            !sekarang.isBefore(waktuBuka)) {
+        if (batasTutup.isBefore(waktuBuka) && !sekarang.isBefore(waktuBuka)) {
           batasTutup = batasTutup.add(const Duration(days: 1));
         }
       }
@@ -129,9 +127,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   void _tampilkanPesan(String pesan) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(pesan)),
-      );
+      ..showSnackBar(SnackBar(content: Text(pesan)));
   }
 
   String _rupiah(int nominal) {
@@ -159,10 +155,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         toolbarHeight: 68,
         title: const Text(
           'Checkout',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.only(
@@ -178,11 +171,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFFFFF),
-              Color(0xFFFFF5F6),
-              Color(0xFFF8DBE1),
-            ],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F6), Color(0xFFF8DBE1)],
           ),
         ),
         child: _items.isEmpty
@@ -226,7 +215,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   _buildRingkasanTotal(),
                 ],
               ),
-      ) 
+      ),
     );
   }
 
@@ -389,8 +378,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       !_kantinBuka
                           ? 'Tutup'
                           : diLuarOperasional
-                              ? 'Buka (buka di luar operasional)'
-                              : 'Buka',
+                          ? 'Buka (buka di luar operasional)'
+                          : 'Buka',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -437,12 +426,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
       context: context,
       initialTime: _jamAmbil != null
           ? _parseJam(_jamAmbil!) ??
-              TimeOfDay.fromDateTime(
-                sekarang.add(const Duration(minutes: 1)),
-              )
-          : TimeOfDay.fromDateTime(
-              sekarang.add(const Duration(minutes: 1)),
-            ),
+                TimeOfDay.fromDateTime(sekarang.add(const Duration(minutes: 1)))
+          : TimeOfDay.fromDateTime(sekarang.add(const Duration(minutes: 1))),
       initialEntryMode: TimePickerEntryMode.inputOnly,
       helpText: 'Masukkan Jam Pengambilan',
       hourLabelText: 'Jam',
@@ -451,9 +436,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       cancelText: 'Batal',
       builder: (context, child) {
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            alwaysUse24HourFormat: true,
-          ),
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: child!,
         );
       },
@@ -525,8 +508,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
               !_kantinBuka
                   ? 'Kantin sedang tutup.'
                   : diLuarOperasional
-                      ? 'Kantin buka di luar operasional. Pengambilan maksimal 10 menit dari sekarang.'
-                      : 'Pilih jam setelah waktu sekarang, maksimal pukul ${kantin?.jamTutup ?? '-'}.',
+                  ? 'Kantin buka di luar operasional. Pengambilan maksimal 10 menit dari sekarang.'
+                  : 'Pilih jam setelah waktu sekarang, maksimal pukul ${kantin?.jamTutup ?? '-'}.',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppTheme.textSecondary,
@@ -606,9 +589,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   backgroundColor: AppTheme.accent,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: _items.isEmpty || !_kantinBuka
-                    ? null
-                    : _buatPesanan,
+                onPressed: _items.isEmpty || !_kantinBuka ? null : _buatPesanan,
                 child: const Text(
                   'Buat Pesanan',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),

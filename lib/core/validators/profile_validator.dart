@@ -14,16 +14,13 @@ class ProfileValidator {
 
   // Validasi username.
   static String? validateUsername(String? value) {
-    final username =
-        value?.trim().toLowerCase() ?? '';
+    final username = value?.trim().toLowerCase() ?? '';
 
     if (username.isEmpty) {
       return 'Username wajib diisi.';
     }
 
-    if (!RegExp(
-      r'^[a-z0-9_]{3,30}$',
-    ).hasMatch(username)) {
+    if (!RegExp(r'^[a-z0-9_]{3,30}$').hasMatch(username)) {
       return 'Gunakan 3–30 huruf, angka, '
           'atau underscore.';
     }
@@ -39,9 +36,7 @@ class ProfileValidator {
       return 'Nomor HP wajib diisi.';
     }
 
-    if (!RegExp(
-      r'^\+?[0-9]{10,15}$',
-    ).hasMatch(nomorHp)) {
+    if (!RegExp(r'^\+?[0-9]{10,15}$').hasMatch(nomorHp)) {
       return 'Nomor HP harus berisi 10–15 digit.';
     }
 

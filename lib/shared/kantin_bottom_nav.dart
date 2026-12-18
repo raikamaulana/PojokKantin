@@ -29,11 +29,9 @@ class KantinBottomNav extends StatelessWidget {
       value: const SystemUiOverlayStyle(
         systemNavigationBarColor: Colors.white,
 
-        systemNavigationBarDividerColor:
-            Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
 
-        systemNavigationBarIconBrightness:
-            Brightness.dark,
+        systemNavigationBarIconBrightness: Brightness.dark,
 
         systemNavigationBarContrastEnforced: false,
       ),
@@ -58,13 +56,9 @@ class KantinBottomNav extends StatelessWidget {
             selectedFontSize: 12,
             unselectedFontSize: 12,
 
-            selectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
 
-            unselectedLabelStyle: const TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
 
             items: const [
               BottomNavigationBarItem(

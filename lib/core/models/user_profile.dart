@@ -24,9 +24,7 @@ class UserProfile {
   });
 
   // Mengubah respons Supabase menjadi objek profil.
-  factory UserProfile.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
       id: json['id'] as String,
       nama: json['nama'] as String? ?? '',
@@ -37,25 +35,19 @@ class UserProfile {
       identitas: json['identitas'] as String?,
       role: json['role'] as String,
       imageUrl: json['image_url'] as String?,
-      profileCompleted:
-          json['profile_completed'] == true,
+      profileCompleted: json['profile_completed'] == true,
     );
   }
 
-  bool get isMahasiswa =>
-      identitas == 'mahasiswa';
+  bool get isMahasiswa => identitas == 'mahasiswa';
 
-  bool get isPenjual =>
-      role == 'penjual';
+  bool get isPenjual => role == 'penjual';
 
-  bool get isAdmin =>
-      role == 'admin';
+  bool get isAdmin => role == 'admin';
 
   String get displayName {
     if (nama.trim().isEmpty) {
-      return isAdmin
-          ? 'Administrator'
-          : 'Pengguna';
+      return isAdmin ? 'Administrator' : 'Pengguna';
     }
 
     return nama;

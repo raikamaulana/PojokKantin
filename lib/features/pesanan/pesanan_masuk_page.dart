@@ -41,10 +41,7 @@ class PesananMasukPage extends StatelessWidget {
         toolbarHeight: 68,
         title: const Text(
           'Pesanan Masuk',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.only(
@@ -56,9 +53,7 @@ class PesananMasukPage extends StatelessWidget {
 
       drawer: AppDrawer(user: penjual),
 
-      bottomNavigationBar: const KantinBottomNav(
-        currentIndex: 2,
-      ),
+      bottomNavigationBar: const KantinBottomNav(currentIndex: 2),
 
       body: Container(
         width: double.infinity,
@@ -67,26 +62,17 @@ class PesananMasukPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFFFFF),
-              Color(0xFFFFF5F6),
-              Color(0xFFF8DBE1),
-            ],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F6), Color(0xFFF8DBE1)],
           ),
         ),
         child: pesananList.isEmpty
-            ? const Center(
-                child: Text('Belum ada pesanan masuk'),
-              )
+            ? const Center(child: Text('Belum ada pesanan masuk'))
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: pesananList.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: 12),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  return _KartuPesananMasuk(
-                    pesanan: pesananList[index],
-                  );
+                  return _KartuPesananMasuk(pesanan: pesananList[index]);
                 },
               ),
       ),
@@ -95,9 +81,7 @@ class PesananMasukPage extends StatelessWidget {
 }
 
 class _KartuPesananMasuk extends StatelessWidget {
-  const _KartuPesananMasuk({
-    required this.pesanan,
-  });
+  const _KartuPesananMasuk({required this.pesanan});
 
   final Pesanan pesanan;
 
@@ -141,9 +125,7 @@ class _KartuPesananMasuk extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         pesanan.pembeli,
-                        style: const TextStyle(
-                          color: AppTheme.textSecondary,
-                        ),
+                        style: const TextStyle(color: AppTheme.textSecondary),
                       ),
                     ],
                   ),
@@ -179,11 +161,7 @@ class _KartuPesananMasuk extends StatelessWidget {
                   color: AppTheme.textSecondary,
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Waktu ambil: ${pesanan.jamAmbil}',
-                  ),
-                ),
+                Expanded(child: Text('Waktu ambil: ${pesanan.jamAmbil}')),
               ],
             ),
             const SizedBox(height: 8),
@@ -225,10 +203,7 @@ class _KartuPesananMasuk extends StatelessWidget {
                 icon: const Icon(Icons.visibility_outlined, size: 20),
                 label: const Text(
                   'Lihat Detail Pesanan',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,

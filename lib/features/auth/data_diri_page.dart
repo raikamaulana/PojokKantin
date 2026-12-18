@@ -151,11 +151,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
   void _navigateByProfile(Map<String, dynamic> profile) {
     final destination = SessionRouter.resolve(profile);
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      destination,
-      (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
   }
 
   // Menyimpan data diri ke Supabase.
