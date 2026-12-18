@@ -23,8 +23,13 @@ class CheckoutAttempt {
     required DateTime pickup,
     required this.payment,
     required this.expectedTotal,
+    String note = '',
   }) : entries = List.unmodifiable(entries),
-       pickup = pickup.toUtc() {
+       pickup = pickup.toUtc(),
+       note = note.trim() {
+    if (this.note.length > 500) {
+      throw const CartException('Catatan pesanan maksimal 500 karakter.');
+    }
     final cart = CartData(this.entries);
     if (!uuidPattern.hasMatch(requestId) ||
         !uuidPattern.hasMatch(kantinId) ||
@@ -50,6 +55,7 @@ class CheckoutAttempt {
   final DateTime pickup;
   final CheckoutPayment payment;
   final int expectedTotal;
+  final String note;
 
   static String newRequestId() {
     final random = Random.secure();
@@ -70,6 +76,7 @@ class CheckoutAttempt {
         pickup: DateTime.parse(json['pickup'] as String),
         payment: CheckoutPayment.parse(json['payment'] as String),
         expectedTotal: json['expected_total'] as int,
+        note: (json['note'] as String?) ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +86,7 @@ class CheckoutAttempt {
     'pickup': pickup.toIso8601String(),
     'payment': payment.value,
     'expected_total': expectedTotal,
+    'note': note,
   };
 
   Map<String, dynamic> get rpcParams => {
@@ -90,6 +98,7 @@ class CheckoutAttempt {
     'p_metode_pembayaran': payment.value,
     'p_checkout_request_id': requestId,
     'p_expected_total': expectedTotal,
+    'p_catatan_pesanan': note,
   };
 
   bool matches(CartData cart) {

@@ -44,6 +44,7 @@ class OrderService {
     required OrderDraft draft,
     required DateTime pickup,
     required CheckoutPayment payment,
+    String note = '',
   }) async {
     _check(owner);
     if (draft.buyerId != owner || !pickup.isAfter(DateTime.now())) {
@@ -61,6 +62,7 @@ class OrderService {
         pickup: pickup,
         payment: payment,
         expectedTotal: draft.estimatedTotal,
+        note: note,
       );
       // Recheck catalogue and unit prices before freezing the request.
       final latest = await CartService.review(owner, kantinId: draft.kantinId);
@@ -150,7 +152,7 @@ class OrderService {
     try {
       _check(owner);
       final response = await SupabaseService.client
-          .rpc('create_order', params: attempt.rpcParams)
+          .rpc('create_order_with_note', params: attempt.rpcParams)
           .timeout(const Duration(seconds: 40));
       _check(owner);
       if (response is! String ||

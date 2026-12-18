@@ -90,34 +90,57 @@ class _CatalogMenuGridState extends State<CatalogMenuGrid> {
                 style: AppTypography.description,
               ),
             ),
-            Flexible(
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<CatalogSort>(
-                  value: _sort,
-                  isExpanded: true,
-                  icon: const Icon(Icons.sort_rounded, color: AppTheme.primary),
-                  style: AppTypography.caption.copyWith(
-                    color: AppTheme.primary,
-                  ),
-                  items: CatalogSort.values
-                      .map(
-                        (sort) => DropdownMenuItem(
-                          value: sort,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: PopupMenuButton<CatalogSort>(
+                  tooltip: 'Urutkan menu',
+                  color: Colors.white,
+                  initialValue: _sort,
+                  onSelected: (sort) {
+                    setState(() {
+                      _sort = sort;
+                      _visible = 12;
+                    });
+                  },
+                  itemBuilder: (_) => [
+                    for (final sort in CatalogSort.values)
+                      PopupMenuItem(value: sort, child: Text(sort.label)),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppTheme.primary.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
                           child: Text(
-                            sort.label,
+                            _sort.label,
                             overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(
+                              color: AppTheme.primary,
+                            ),
                           ),
                         ),
-                      )
-                      .toList(),
-                  onChanged: (sort) {
-                    if (sort != null) {
-                      setState(() {
-                        _sort = sort;
-                        _visible = 12;
-                      });
-                    }
-                  },
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.sort_rounded,
+                          color: AppTheme.primary,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

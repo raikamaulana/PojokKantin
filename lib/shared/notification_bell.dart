@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../core/notifiers/notification_notifier.dart';
 import '../core/route_names.dart';
+import '../features/notification/notification_page.dart';
 
 class NotificationBell extends StatefulWidget {
-  const NotificationBell({super.key, this.onReturn});
+  const NotificationBell({super.key, this.onReturn, this.orderOnly = false});
+  final bool orderOnly;
   final Future<void> Function()? onReturn;
   @override
   State<NotificationBell> createState() => _NotificationBellState();
@@ -15,7 +17,7 @@ class _NotificationBellState extends State<NotificationBell> {
   @override
   void initState() {
     super.initState();
-    _notifier = NotificationNotifier();
+    _notifier = NotificationNotifier(orderOnly: widget.orderOnly);
   }
 
   @override
@@ -25,13 +27,28 @@ class _NotificationBellState extends State<NotificationBell> {
   }
 
   Future<void> _open() async {
-    if (_opening) return;
+    if (_opening) {
+      return;
+    }
     _opening = true;
     try {
-      await Navigator.pushNamed(context, AppRoutes.notifications);
-      if (!mounted) return;
+      if (widget.orderOnly) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const NotificationPage(orderOnly: true),
+          ),
+        );
+      } else {
+        await Navigator.pushNamed(context, AppRoutes.notifications);
+      }
+      if (!mounted) {
+        return;
+      }
       await _notifier.refresh();
-      if (mounted) await widget.onReturn?.call();
+      if (mounted) {
+        await widget.onReturn?.call();
+      }
     } finally {
       _opening = false;
     }

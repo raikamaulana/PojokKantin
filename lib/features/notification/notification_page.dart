@@ -13,7 +13,8 @@ import '../../shared/app_header.dart';
 import '../../shared/app_loading.dart';
 
 class NotificationPage extends StatefulWidget {
-  const NotificationPage({super.key});
+  const NotificationPage({super.key, this.orderOnly = false});
+  final bool orderOnly;
   @override
   State<NotificationPage> createState() => _NotificationPageState();
 }
@@ -24,7 +25,10 @@ class _NotificationPageState extends State<NotificationPage> {
   @override
   void initState() {
     super.initState();
-    _notifier = NotificationNotifier(includeList: true);
+    _notifier = NotificationNotifier(
+      includeList: true,
+      orderOnly: widget.orderOnly,
+    );
   }
 
   @override
@@ -41,17 +45,23 @@ class _NotificationPageState extends State<NotificationPage> {
     setState(() => _busy = true);
     try {
       if (item == null) {
-        await NotificationService.markAllRead(owner);
+        await NotificationService.markAllRead(
+          owner,
+          orderOnly: widget.orderOnly,
+        );
       } else if (item.isUnread) {
         await NotificationService.markRead(owner, item.id);
       }
-      if (!mounted || AuthService.currentUser?.id != owner) return;
+      if (!mounted || AuthService.currentUser?.id != owner) {
+        return;
+      }
       await _notifier.refresh();
       if (!mounted || AuthService.currentUser?.id != owner || item == null) {
         return;
       }
       // Buka halaman berdasarkan jenis notifikasi.
       final route = switch (item.type) {
+        'order_created' => AppRoutes.kantinPesanan,
         'kantin_request_admin' => AppRoutes.adminStatusRequests,
         'kantin_request_owner' => AppRoutes.kantinStatusRequests,
         _ =>
@@ -77,7 +87,9 @@ class _NotificationPageState extends State<NotificationPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -101,7 +113,9 @@ class _NotificationPageState extends State<NotificationPage> {
           ),
           content: Text(
             item == null
-                ? 'Semua notifikasi yang sudah dibaca, termasuk yang belum tampil di daftar, akan dihapus permanen. Notifikasi belum dibaca tetap aman.'
+                ? (widget.orderOnly
+                      ? 'Semua notifikasi pesanan yang sudah dibaca akan dihapus. Notifikasi lain tetap aman.'
+                      : 'Semua notifikasi yang sudah dibaca, termasuk yang belum tampil di daftar, akan dihapus permanen. Notifikasi belum dibaca tetap aman.')
                 : 'Notifikasi ini akan dihapus permanen. Data pengajuan dan transaksi tidak ikut terhapus.',
           ),
           actions: [
@@ -127,11 +141,18 @@ class _NotificationPageState extends State<NotificationPage> {
         return;
       }
       final count = item == null
-          ? await NotificationService.deleteAllRead(owner)
+          ? await NotificationService.deleteAllRead(
+              owner,
+              orderOnly: widget.orderOnly,
+            )
           : await NotificationService.deleteRead(owner, item.id);
-      if (!mounted || AuthService.currentUser?.id != owner) return;
+      if (!mounted || AuthService.currentUser?.id != owner) {
+        return;
+      }
       await _notifier.refresh();
-      if (!mounted || AuthService.currentUser?.id != owner) return;
+      if (!mounted || AuthService.currentUser?.id != owner) {
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -144,7 +165,9 @@ class _NotificationPageState extends State<NotificationPage> {
     } catch (_) {
       if (mounted && AuthService.currentUser?.id == owner) {
         await _notifier.refresh();
-        if (!mounted || AuthService.currentUser?.id != owner) return;
+        if (!mounted || AuthService.currentUser?.id != owner) {
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -154,7 +177,9 @@ class _NotificationPageState extends State<NotificationPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -179,6 +204,7 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   IconData _icon(NotificationModel n) => switch (n.type) {
+    'order_created' => Icons.receipt_long_outlined,
     'kantin_application_new' ||
     'kantin_application_resubmitted' => Icons.fact_check_outlined,
     'kantin_application_approved' ||

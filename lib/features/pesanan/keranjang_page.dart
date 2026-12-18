@@ -531,7 +531,7 @@ class _KeranjangPageState extends State<KeranjangPage>
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
+                Expanded(
                   child: Text(
                     MenuModel.rupiah(
                       data.groups.fold<int>(

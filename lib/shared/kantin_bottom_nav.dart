@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'seller_activity_panel.dart';
 
 /// Navigasi utama untuk empat halaman pemilik kantin.
 class KantinBottomNav extends StatelessWidget {
@@ -15,7 +16,9 @@ class KantinBottomNav extends StatelessWidget {
   ];
 
   void _onTap(BuildContext context, int index) {
-    if (index == currentIndex) return;
+    if (index == currentIndex) {
+      return;
+    }
     Navigator.pushNamedAndRemoveUntil(
       context,
       _routes[index],
@@ -74,8 +77,8 @@ class KantinBottomNav extends StatelessWidget {
               ),
 
               BottomNavigationBarItem(
-                icon: Icon(Icons.receipt_long_outlined),
-                activeIcon: Icon(Icons.receipt_long),
+                icon: SellerWaitingIcon(selected: false),
+                activeIcon: SellerWaitingIcon(selected: true),
                 label: 'Pesanan',
               ),
 

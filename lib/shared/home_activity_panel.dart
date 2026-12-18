@@ -221,7 +221,15 @@ class _HomeActivityPanelState extends State<HomeActivityPanel>
         }
         final selected = _choose(activities);
         final multiple = activities.length > 1;
-        final compact = widget.availableHeight < 260;
+        final ready =
+            !_failed && selected.order?.status == ActiveOrderStatus.ready;
+        final compact =
+            widget.availableHeight <
+            MediaQuery.textScalerOf(context).scale(310);
+        final showReadyNotice =
+            ready &&
+            widget.availableHeight >=
+                MediaQuery.textScalerOf(context).scale(180);
         return SafeArea(
           top: false,
           bottom: false,
@@ -297,7 +305,9 @@ class _HomeActivityPanelState extends State<HomeActivityPanel>
                                               ),
                                               const SizedBox(height: 3),
                                               Text(
-                                                selected.subtitle,
+                                                ready && !showReadyNotice
+                                                    ? 'Boleh langsung diambil!'
+                                                    : selected.subtitle,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: AppTypography.caption
@@ -380,6 +390,10 @@ class _HomeActivityPanelState extends State<HomeActivityPanel>
                               step: selected.order!.status.step,
                               dark: true,
                             ),
+                            if (showReadyNotice) ...[
+                              const SizedBox(height: 6),
+                              const _ReadyPickupNotice(compact: true),
+                            ],
                             if (_failed) ...[
                               const SizedBox(height: 4),
                               Text(
@@ -582,6 +596,49 @@ class _OrderProgress extends StatelessWidget {
   }
 }
 
+/// The pickup time is a target, not a restriction once the seller marks ready.
+class _ReadyPickupNotice extends StatelessWidget {
+  const _ReadyPickupNotice({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    const foreground = Color(0xFF23653D);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 12,
+        vertical: compact ? 5 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE7F5E9),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.check_circle_outline_rounded,
+            color: foreground,
+            size: compact ? 17 : 23,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              compact
+                  ? 'Boleh langsung diambil!'
+                  : 'Boleh langsung diambil tanpa menunggu jam pengambilan.',
+              style:
+                  (compact ? AppTypography.caption : AppTypography.description)
+                      .copyWith(color: foreground, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Read-only preview while the complete buyer order detail is still in phase 8.5.
 class _OrderActivitySheet extends StatefulWidget {
   const _OrderActivitySheet({required this.owner, required this.order});
@@ -594,21 +651,53 @@ class _OrderActivitySheet extends StatefulWidget {
 
 class _OrderActivitySheetState extends State<_OrderActivitySheet> {
   late Future<ActiveOrderModel?> _future;
+  Timer? _poll;
+  bool _refreshing = false;
 
   @override
   void initState() {
     super.initState();
     _future = _fetch();
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          !_refreshing &&
+          (state == null || state == AppLifecycleState.resumed) &&
+          AuthService.currentUser?.id == widget.owner &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        _refresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (!mounted || _refreshing) {
+      return;
+    }
+    setState(() => _future = _fetch());
   }
 
   Future<ActiveOrderModel?> _fetch() async {
-    final list = await ActiveOrderService.list(widget.owner);
-    for (final order in list) {
-      if (order.id == widget.order.id) {
-        return order;
+    _refreshing = true;
+    try {
+      final list = await ActiveOrderService.list(
+        widget.owner,
+      ).timeout(const Duration(seconds: 20));
+      for (final order in list) {
+        if (order.id == widget.order.id) {
+          return order;
+        }
       }
+      return null;
+    } finally {
+      _refreshing = false;
     }
-    return null;
   }
 
   @override
@@ -635,7 +724,8 @@ class _OrderActivitySheetState extends State<_OrderActivitySheet> {
                       style: AppTypography.sectionTitle,
                     ),
                     const SizedBox(height: 16),
-                    if (snapshot.connectionState != ConnectionState.done)
+                    if (snapshot.connectionState != ConnectionState.done &&
+                        order == null)
                       const Center(child: CircularProgressIndicator())
                     else if (snapshot.hasError)
                       const Text(
@@ -665,13 +755,17 @@ class _OrderActivitySheetState extends State<_OrderActivitySheet> {
                               'Menunggu • Diproses • Siap diambil',
                               style: AppTypography.caption,
                             ),
+                            if (order.status == ActiveOrderStatus.ready) ...[
+                              const SizedBox(height: 12),
+                              const _ReadyPickupNotice(),
+                            ],
                             const Divider(height: 28),
                             Text(
                               order.kantinName,
                               style: AppTypography.cardTitle,
                             ),
                             Text(
-                              'Jam ambil pesanan: ${order.pickupLabel}',
+                              'Target pengambilan: ${order.pickupLabel}',
                               style: AppTypography.description,
                             ),
                             const SizedBox(height: 8),
@@ -687,14 +781,17 @@ class _OrderActivitySheetState extends State<_OrderActivitySheet> {
                           ],
                         ),
                       ),
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        order != null) ...[
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(),
+                    ],
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed:
                           snapshot.connectionState == ConnectionState.waiting
                           ? null
-                          : () {
-                              setState(() => _future = _fetch());
-                            },
+                          : _refresh,
                       icon: const Icon(Icons.refresh_rounded),
                       label: const Text('Perbarui status'),
                     ),

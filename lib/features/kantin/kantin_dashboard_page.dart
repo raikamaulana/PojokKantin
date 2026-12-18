@@ -25,6 +25,7 @@ import '../../shared/app_loading.dart';
 import '../../shared/app_network_image.dart';
 import '../../shared/kantin_bottom_nav.dart';
 import '../../shared/notification_bell.dart';
+import '../../shared/seller_activity_panel.dart';
 import '../../shared/customer_service_banner.dart';
 
 class KantinDashboardPage extends StatefulWidget {
@@ -225,7 +226,7 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
     return Scaffold(
       appBar: AppHeader(
         title: const Text('Dashboard Kantin'),
-        actions: [NotificationBell(onReturn: _load)],
+        actions: [NotificationBell(onReturn: _load, orderOnly: true)],
       ),
       drawer: const AppDrawer(),
       bottomNavigationBar: data?.profile.isPenjual == true && kantin != null
@@ -235,134 +236,145 @@ class _KantinDashboardPageState extends State<KantinDashboardPage>
         variant: AppBackgroundVariant.abstractOverlay,
         overlayOpacity: 0.10,
         child: SafeArea(
-          child: data == null
-              ? (_loading && _sameUser
-                    ? const AppLoading(message: 'Memuat dashboard kantin...')
-                    : Center(
+          child: Column(
+            children: [
+              Expanded(
+                child: data == null
+                    ? (_loading && _sameUser
+                          ? const AppLoading(
+                              message: 'Memuat dashboard kantin...',
+                            )
+                          : Center(
+                              child: SingleChildScrollView(
+                                child: AppErrorState(
+                                  message:
+                                      _error ??
+                                      'Sesi atau data kantin tidak tersedia.',
+                                  onRetry: _sameUser ? _load : null,
+                                ),
+                              ),
+                            ))
+                    : RefreshIndicator(
+                        onRefresh: () async {
+                          if (!_saving) {
+                            await _load();
+                          }
+                        },
                         child: SingleChildScrollView(
-                          child: AppErrorState(
-                            message:
-                                _error ??
-                                'Sesi atau data kantin tidak tersedia.',
-                            onRetry: _sameUser ? _load : null,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 860),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _greeting(data.profile),
+                                  const SizedBox(height: 16),
+                                  if (_loading || _saving) ...[
+                                    const LinearProgressIndicator(),
+                                    const SizedBox(height: 12),
+                                  ],
+                                  if (kantin == null)
+                                    _unavailable(data.profile)
+                                  else ...[
+                                    _kantinCard(kantin),
+                                    const SizedBox(height: 16),
+                                    _operationalCard(kantin),
+                                    const SizedBox(height: 20),
+                                    Text(
+                                      'Ringkasan Kantin',
+                                      style: AppTypography.sectionTitle,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Data sepanjang waktu dari kantin milikmu.',
+                                      style: AppTypography.description,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _statistics(data.stats),
+                                    const SizedBox(height: 24),
+                                    Text(
+                                      'Kelola Kantinmu',
+                                      style: AppTypography.sectionTitle,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _shortcut(
+                                      Icons.restaurant_menu_outlined,
+                                      'Kelola Menu',
+                                      kantin.isApproved
+                                          ? 'Tambah, edit, dan atur ketersediaan menu'
+                                          : 'Lihat menu (mode baca saja)',
+                                      AppRoutes.kantinMenu,
+                                      enabled: true,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _shortcut(
+                                      Icons.receipt_long_outlined,
+                                      'Pesanan Masuk',
+                                      'Terima dan kelola pesanan pembeli',
+                                      AppRoutes.kantinPesanan,
+                                      enabled: true,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _shortcut(
+                                      Icons.storefront_outlined,
+                                      'Profil Kantin',
+                                      'Lihat dan kelola informasi kantin',
+                                      AppRoutes.kantinProfil,
+                                      enabled: true,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    OutlinedButton(
+                                      onPressed: _saving
+                                          ? null
+                                          : () =>
+                                                _open(AppRoutes.kantinMenunggu),
+                                      child: const Text('Lihat Status Kantin'),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    Text(
+                                      'Layanan Administrasi',
+                                      style: AppTypography.sectionTitle,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _shortcut(
+                                      Icons.assignment_outlined,
+                                      'Permintaan Perubahan Status',
+                                      'Ajukan dan pantau permintaan kepada admin',
+                                      AppRoutes.kantinStatusRequests,
+                                      enabled: true,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _shortcut(
+                                      Icons.history_rounded,
+                                      'Riwayat Kantin',
+                                      'Lihat kantin yang pernah kamu kelola',
+                                      AppRoutes.kantinHistory,
+                                      enabled: true,
+                                    ),
+                                    const SizedBox(height: 20),
+                                    CustomerServiceBanner(
+                                      message:
+                                          'Halo, Customer Service Pojok Kantin!\n\n'
+                                          'Saya ingin meminta bantuan terkait kantin saya di kantin belakang Unsika.\n\n'
+                                          'Nama pemilik: ${data.profile.displayName}\n'
+                                          'Nama kantin: ${kantin.nama}\n'
+                                          'Lokasi: ${kantin.lokasi}\n\n'
+                                          'Keperluan: ',
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ))
-              : RefreshIndicator(
-                  onRefresh: () async {
-                    if (!_saving) {
-                      await _load();
-                    }
-                  },
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(AppSpacing.pagePadding),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 860),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _greeting(data.profile),
-                            const SizedBox(height: 16),
-                            if (_loading || _saving) ...[
-                              const LinearProgressIndicator(),
-                              const SizedBox(height: 12),
-                            ],
-                            if (kantin == null)
-                              _unavailable(data.profile)
-                            else ...[
-                              _kantinCard(kantin),
-                              const SizedBox(height: 16),
-                              _operationalCard(kantin),
-                              const SizedBox(height: 20),
-                              Text(
-                                'Ringkasan Kantin',
-                                style: AppTypography.sectionTitle,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Data sepanjang waktu dari kantin milikmu.',
-                                style: AppTypography.description,
-                              ),
-                              const SizedBox(height: 12),
-                              _statistics(data.stats),
-                              const SizedBox(height: 24),
-                              Text(
-                                'Kelola Kantinmu',
-                                style: AppTypography.sectionTitle,
-                              ),
-                              const SizedBox(height: 12),
-                              _shortcut(
-                                Icons.restaurant_menu_outlined,
-                                'Kelola Menu',
-                                kantin.isApproved
-                                    ? 'Tambah, edit, dan atur ketersediaan menu'
-                                    : 'Lihat menu (mode baca saja)',
-                                AppRoutes.kantinMenu,
-                                enabled: true,
-                              ),
-                              const SizedBox(height: 10),
-                              _shortcut(
-                                Icons.receipt_long_outlined,
-                                'Pesanan Masuk',
-                                'Integrasi pesanan pada Fase 8',
-                                AppRoutes.kantinPesanan,
-                                enabled: false,
-                              ),
-                              const SizedBox(height: 10),
-                              _shortcut(
-                                Icons.storefront_outlined,
-                                'Profil Kantin',
-                                'Lihat dan kelola informasi kantin',
-                                AppRoutes.kantinProfil,
-                                enabled: true,
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton(
-                                onPressed: _saving
-                                    ? null
-                                    : () => _open(AppRoutes.kantinMenunggu),
-                                child: const Text('Lihat Status Kantin'),
-                              ),
-                              const SizedBox(height: 24),
-                              Text(
-                                'Layanan Administrasi',
-                                style: AppTypography.sectionTitle,
-                              ),
-                              const SizedBox(height: 12),
-                              _shortcut(
-                                Icons.assignment_outlined,
-                                'Permintaan Perubahan Status',
-                                'Ajukan dan pantau permintaan kepada admin',
-                                AppRoutes.kantinStatusRequests,
-                                enabled: true,
-                              ),
-                              const SizedBox(height: 10),
-                              _shortcut(
-                                Icons.history_rounded,
-                                'Riwayat Kantin',
-                                'Lihat kantin yang pernah kamu kelola',
-                                AppRoutes.kantinHistory,
-                                enabled: true,
-                              ),
-                              const SizedBox(height: 20),
-                              CustomerServiceBanner(
-                                message:
-                                    'Halo, Customer Service Pojok Kantin!\n\n'
-                                    'Saya ingin meminta bantuan terkait kantin saya di kantin belakang Unsika.\n\n'
-                                    'Nama pemilik: ${data.profile.displayName}\n'
-                                    'Nama kantin: ${kantin.nama}\n'
-                                    'Lokasi: ${kantin.lokasi}\n\n'
-                                    'Keperluan: ',
-                              ),
-                            ],
-                          ],
-                        ),
                       ),
-                    ),
-                  ),
-                ),
+              ),
+              if (data?.profile.isPenjual == true && kantin != null)
+                const SellerActivityPanel(),
+            ],
+          ),
         ),
       ),
     );

@@ -30,6 +30,7 @@ class CheckoutPage extends StatefulWidget {
 
 class _CheckoutPageState extends State<CheckoutPage> {
   final _owner = AuthService.currentUser?.id;
+  final _note = TextEditingController();
   String? _kantinId;
   OrderDraft? _draft;
   CheckoutAttempt? _pending;
@@ -77,6 +78,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   void dispose() {
     _auth?.cancel();
+    _note.dispose();
     super.dispose();
   }
 
@@ -260,6 +262,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           draft: draft,
           pickup: pickup,
           payment: payment,
+          note: _note.text,
         );
       }
       if (mounted && _same) {
@@ -413,9 +416,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
       children: [
         AppDecoratedCard(
           variant: AppCardVariant.maroon,
-          showPattern: true,
+          showAbstract: true,
           overlayColor: Colors.white,
-          overlayOpacity: 0.14,
+          overlayOpacity: 0.17,
           child: Row(
             children: [
               const Icon(
@@ -501,7 +504,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         const SizedBox(height: 16),
         if (pending != null) ...[
           _noticeCard(
-            'Checkout tertunda. Jam, metode, dan menu dikunci agar percobaan ulang tidak membuat pesanan ganda.',
+            'Checkout tertunda. Jam, metode, menu, serta catatan dikunci agar percobaan ulang tidak membuat pesanan ganda.',
           ),
           const SizedBox(height: 12),
           AppDecoratedCard(
@@ -514,6 +517,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 const Divider(),
                 const Text('Metode pembayaran', style: AppTypography.cardTitle),
                 Text(pending.payment.label, style: AppTypography.body),
+                const Divider(),
+                const Text('Catatan pesanan', style: AppTypography.cardTitle),
+                Text(
+                  pending.note.isEmpty ? 'Tidak ada catatan' : pending.note,
+                  style: AppTypography.body,
+                ),
               ],
             ),
           ),
@@ -540,6 +549,24 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
           ),
           const SizedBox(height: 16),
+          const Text(
+            'Catatan pesanan (opsional)',
+            style: AppTypography.sectionTitle,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _note,
+            enabled: !_submitting,
+            maxLength: 500,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              hintText: 'Contoh: Ayam geprek tidak pedas, es teh tanpa gula.',
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 12),
           const Text('Metode pembayaran', style: AppTypography.sectionTitle),
           const SizedBox(height: 8),
           _paymentOption(
@@ -629,9 +656,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
     children: [
       AppDecoratedCard(
         variant: AppCardVariant.maroon,
-        showPattern: true,
+        showAbstract: true,
         overlayColor: Colors.white,
-        overlayOpacity: 0.14,
+        overlayOpacity: 0.17,
         child: Column(
           children: [
             const Icon(

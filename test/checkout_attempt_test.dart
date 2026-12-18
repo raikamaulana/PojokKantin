@@ -23,13 +23,14 @@ void main() {
   final a = entry(m1, k1, 2);
   final b = entry(m2, k2, 3);
   final cart = CartData([a, b]);
-  CheckoutAttempt attempt() => CheckoutAttempt(
+  CheckoutAttempt attempt({String note = ''}) => CheckoutAttempt(
     requestId: CheckoutAttempt.newRequestId(),
     kantinId: k1,
     entries: [a],
     pickup: DateTime.utc(2026, 12, 18, 5, 30),
     payment: CheckoutPayment.transfer,
     expectedTotal: 10000,
+    note: note,
   );
 
   test('legacy JSON list remains readable', () {
@@ -38,7 +39,7 @@ void main() {
     expect(state.pending, isEmpty);
   });
 
-  test('request UUID and exact six RPC params survive a restart', () {
+  test('request UUID and exact seven RPC params survive a restart', () {
     final request = attempt();
     final state = CheckoutCartState(cart, []).begin(request);
     final restored = CheckoutCartState.fromJson(
@@ -55,9 +56,21 @@ void main() {
       'p_metode_pembayaran': 'transfer',
       'p_checkout_request_id': request.requestId,
       'p_expected_total': 10000,
+      'p_catatan_pesanan': '',
     });
     expect(CheckoutAttempt.uuidPattern.hasMatch(request.requestId), isTrue);
     expect(attempt().requestId, isNot(request.requestId));
+  });
+
+  test('note is immutable across retry and legacy JSON defaults empty', () {
+    final request = attempt(note: '  Tanpa sambal  ');
+    final saved = request.toJson();
+    expect(
+      CheckoutAttempt.fromJson(saved).rpcParams['p_catatan_pesanan'],
+      'Tanpa sambal',
+    );
+    saved.remove('note');
+    expect(CheckoutAttempt.fromJson(saved).note, '');
   });
 
   test('pending group locked, another group editable', () {

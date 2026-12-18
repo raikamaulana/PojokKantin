@@ -8,7 +8,7 @@ import '../services/supabase_service.dart';
 
 // Each mounted bell/inbox owns its subscription. RLS remains authoritative.
 class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
-  NotificationNotifier({this.includeList = false}) {
+  NotificationNotifier({this.includeList = false, this.orderOnly = false}) {
     WidgetsBinding.instance.addObserver(this);
     _auth = AuthService.authStateChanges.listen(
       (_) => _syncAccount(),
@@ -22,7 +22,7 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
       }
     });
   }
-  final bool includeList;
+  final bool includeList, orderOnly;
   static int _sequence = 0;
   StreamSubscription<AuthState>? _auth;
   RealtimeChannel? _channel;
@@ -50,14 +50,18 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _syncAccount() {
-    if (_disposed) return;
+    if (_disposed) {
+      return;
+    }
     final id = AuthService.currentUser?.id;
     if (id != _owner) {
       _generation++;
       _owner = id;
       final old = _channel;
       _channel = null;
-      if (old != null) unawaited(_remove(old));
+      if (old != null) {
+        unawaited(_remove(old));
+      }
       items = const [];
       unread = false;
       loaded = false;
@@ -110,11 +114,15 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _syncAccount();
+    if (state == AppLifecycleState.resumed) {
+      _syncAccount();
+    }
   }
 
   Future<void> refresh() async {
-    if (_disposed || _owner == null) return;
+    if (_disposed || _owner == null) {
+      return;
+    }
     if (_running) {
       _pending = true;
       return;
@@ -124,7 +132,9 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
       do {
         _pending = false;
         final id = _owner;
-        if (_disposed || id == null) break;
+        if (_disposed || id == null) {
+          break;
+        }
         final generation = _generation;
         loading = true;
         notifyListeners();
@@ -133,9 +143,13 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
               ? await NotificationService.getNotifications(
                   id,
                   limit: _limit + 1,
+                  orderOnly: orderOnly,
                 )
               : <NotificationModel>[];
-          final hasUnread = await NotificationService.hasUnread(id);
+          final hasUnread = await NotificationService.hasUnread(
+            id,
+            orderOnly: orderOnly,
+          );
           if (_disposed ||
               generation != _generation ||
               AuthService.currentUser?.id != id) {
@@ -163,7 +177,9 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> loadMore() async {
-    if (loading || !hasMore) return;
+    if (loading || !hasMore) {
+      return;
+    }
     _limit += 50;
     await refresh();
   }
@@ -176,7 +192,9 @@ class NotificationNotifier extends ChangeNotifier with WidgetsBindingObserver {
     _timer?.cancel();
     _auth?.cancel();
     final channel = _channel;
-    if (channel != null) unawaited(_remove(channel));
+    if (channel != null) {
+      unawaited(_remove(channel));
+    }
     super.dispose();
   }
 }

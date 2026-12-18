@@ -13,14 +13,19 @@ class NotificationService {
   static Future<List<NotificationModel>> getNotifications(
     String owner, {
     int limit = 50,
+    bool orderOnly = false,
   }) async {
     checkSession(owner);
-    final rows = await SupabaseService.client
+    var query = SupabaseService.client
         .from('notifications')
         .select(
           'id,recipient_id,type,title,message,reference_id,created_at,read_at',
         )
-        .eq('recipient_id', owner)
+        .eq('recipient_id', owner);
+    if (orderOnly) {
+      query = query.eq('type', 'order_created');
+    }
+    final rows = await query
         .order('created_at', ascending: false)
         .order('id', ascending: false)
         .limit(limit);
@@ -28,14 +33,17 @@ class NotificationService {
     return rows.map(NotificationModel.fromJson).toList();
   }
 
-  static Future<bool> hasUnread(String owner) async {
+  static Future<bool> hasUnread(String owner, {bool orderOnly = false}) async {
     checkSession(owner);
-    final rows = await SupabaseService.client
+    var query = SupabaseService.client
         .from('notifications')
         .select('id')
         .eq('recipient_id', owner)
-        .isFilter('read_at', null)
-        .limit(1);
+        .isFilter('read_at', null);
+    if (orderOnly) {
+      query = query.eq('type', 'order_created');
+    }
+    final rows = await query.limit(1);
     checkSession(owner);
     return rows.isNotEmpty;
   }
@@ -49,9 +57,16 @@ class NotificationService {
     checkSession(owner);
   }
 
-  static Future<void> markAllRead(String owner) async {
+  static Future<void> markAllRead(
+    String owner, {
+    bool orderOnly = false,
+  }) async {
     checkSession(owner);
-    await SupabaseService.client.rpc('mark_all_notifications_read');
+    await SupabaseService.client.rpc(
+      orderOnly
+          ? 'mark_all_order_notifications_read'
+          : 'mark_all_notifications_read',
+    );
     checkSession(owner);
   }
 
@@ -65,9 +80,16 @@ class NotificationService {
     return count as int;
   }
 
-  static Future<int> deleteAllRead(String owner) async {
+  static Future<int> deleteAllRead(
+    String owner, {
+    bool orderOnly = false,
+  }) async {
     checkSession(owner);
-    final count = await SupabaseService.client.rpc('delete_read_notifications');
+    final count = await SupabaseService.client.rpc(
+      orderOnly
+          ? 'delete_read_order_notifications'
+          : 'delete_read_notifications',
+    );
     checkSession(owner);
     return count as int;
   }
