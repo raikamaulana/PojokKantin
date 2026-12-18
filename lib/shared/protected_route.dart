@@ -7,6 +7,7 @@ import '../core/route_guard.dart';
 import '../core/route_names.dart';
 import '../core/session_router.dart';
 import '../core/services/auth_service.dart';
+import 'pojok_kantin_logo.dart';
 
 class ProtectedRoute extends StatefulWidget {
   final String routeName;
@@ -192,7 +193,7 @@ class _ProtectedRouteState extends State<ProtectedRoute> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pojok Kantin'),
+        title: const PojokKantinLogo(size: 52, onDarkBackground: true),
         automaticallyImplyLeading: false,
       ),
       body: Center(

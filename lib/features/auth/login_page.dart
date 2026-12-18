@@ -7,6 +7,7 @@ import '../../core/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../../core/route_names.dart';
 import '../../shared/google_sign_in_button.dart';
+import '../../shared/auth_entry_layout.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -39,7 +40,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
-    if (_isBusy) return;
+    if (_isBusy) {
+      return;
+    }
     AuthSessionListener.cancelGoogleSignIn();
 
     final email = _emailController.text.trim();
@@ -71,13 +74,16 @@ class _LoginPageState extends State<LoginPage> {
       // Ambil profil pengguna.
       final profile = await AuthService.getCurrentProfile();
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       final destination = SessionRouter.resolve(profile);
 
       Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
     } on AuthException catch (e) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       switch (e.code) {
         case 'invalid_credentials':
           _showMessage('Email atau password salah.');
@@ -91,8 +97,9 @@ class _LoginPageState extends State<LoginPage> {
           _showMessage('Login gagal. ${e.message}');
       }
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Gagal memuat akun. Periksa koneksi '
         'internet dan coba kembali.',
@@ -107,8 +114,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _loginWithGoogle() async {
-    if (_isBusy) return;
-
+    if (_isBusy) {
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -127,15 +135,17 @@ class _LoginPageState extends State<LoginPage> {
       if (!launched) {
         AuthSessionListener.cancelGoogleSignIn();
 
-        if (!mounted) return;
-
+        if (!mounted) {
+          return;
+        }
         _showMessage('Halaman Google Sign-In gagal dibuka.');
       }
     } on UnsupportedError {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Google Sign-In belum tersedia '
         'pada platform ini.',
@@ -143,14 +153,16 @@ class _LoginPageState extends State<LoginPage> {
     } on AuthException catch (e) {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage('Google Sign-In gagal. ${e.message}');
     } catch (_) {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Gagal menghubungkan ke Google. '
         'Periksa koneksi internet.',
@@ -166,46 +178,33 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Login')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+    return PopScope(
+      canPop: !_isBusy,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: AuthEntryLayout(
+          title: 'Masuk ke akunmu',
+          description: 'Pesan menu favorit dan pantau pesananmu.',
+          backTooltip: 'Kembali ke onboarding',
+          onBack: _isBusy
+              ? null
+              : () {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    AppRoutes.onboarding,
+                    (route) => false,
+                  );
+                },
+          form: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 20),
-
-              Icon(
-                Icons.storefront_rounded,
-                size: 80,
-                color: theme.colorScheme.primary,
+              GoogleSignInButton(
+                onPressed: _isBusy ? null : _loginWithGoogle,
+                isLoading: _isGoogleLoading,
               ),
-
-              const SizedBox(height: 20),
-
-              Text(
-                'Pojok Kantin',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                '-- UNSIKA --',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
+              const SizedBox(height: 16),
+              const AuthEmailDivider(label: 'atau masuk dengan email'),
+              const SizedBox(height: 16),
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -236,7 +235,7 @@ class _LoginPageState extends State<LoginPage> {
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                     ),
-                    onPressed: () {
+                    onPressed: _isBusy ? null : () {
                       setState(() {
                         _obscurePassword = !_obscurePassword;
                       });
@@ -248,7 +247,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
 
               FilledButton(
                 onPressed: _isBusy ? null : _login,
@@ -260,36 +259,15 @@ class _LoginPageState extends State<LoginPage> {
                       )
                     : const Text('Masuk'),
               ),
-
               const SizedBox(height: 12),
-
-              OutlinedButton(
+              AuthSwitchAction(
+                prompt: 'Belum punya akun?',
+                label: 'Daftar Akun',
                 onPressed: _isBusy
                     ? null
                     : () {
                         Navigator.pushNamed(context, AppRoutes.register);
                       },
-                child: const Text('Daftar Akun'),
-              ),
-
-              const SizedBox(height: 24),
-
-              const Row(
-                children: [
-                  Expanded(child: Divider()),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('atau'),
-                  ),
-                  Expanded(child: Divider()),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              GoogleSignInButton(
-                onPressed: _isBusy ? null : _loginWithGoogle,
-                isLoading: _isGoogleLoading,
               ),
             ],
           ),

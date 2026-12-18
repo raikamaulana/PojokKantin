@@ -6,6 +6,7 @@ import '../../core/auth_session_listener.dart';
 import '../../core/route_names.dart';
 import '../../core/services/auth_service.dart';
 import '../../shared/google_sign_in_button.dart';
+import '../../shared/auth_entry_layout.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -71,7 +72,9 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Proses pendaftaran.
   Future<void> _register() async {
-    if (_isBusy) return;
+    if (_isBusy) {
+      return;
+    }
     AuthSessionListener.cancelGoogleSignIn();
 
     if (!_formKey.currentState!.validate()) {
@@ -96,8 +99,9 @@ class _RegisterPageState extends State<RegisterPage> {
       if (response.session != null) {
         await AuthService.signOut();
 
-        if (!mounted) return;
-
+        if (!mounted) {
+          return;
+        }
         _showMessage(
           'Konfigurasi verifikasi email tidak sesuai. '
           'Silakan hubungi admin.',
@@ -106,8 +110,9 @@ class _RegisterPageState extends State<RegisterPage> {
         return;
       }
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -140,16 +145,18 @@ class _RegisterPageState extends State<RegisterPage> {
         },
       );
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       Navigator.pushNamedAndRemoveUntil(
         context,
         AppRoutes.login,
         (route) => false,
       );
     } on AuthException catch (e) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       switch (e.code) {
         case 'weak_password':
           _showMessage('Password belum memenuhi persyaratan keamanan.');
@@ -186,8 +193,9 @@ class _RegisterPageState extends State<RegisterPage> {
           _showMessage('Pendaftaran gagal. ${e.message}');
       }
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Terjadi kesalahan saat mendaftar. '
         'Periksa koneksi internet dan coba kembali.',
@@ -202,8 +210,9 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _registerWithGoogle() async {
-    if (_isBusy) return;
-
+    if (_isBusy) {
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -222,15 +231,17 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!launched) {
         AuthSessionListener.cancelGoogleSignIn();
 
-        if (!mounted) return;
-
+        if (!mounted) {
+          return;
+        }
         _showMessage('Halaman Google Sign-In gagal dibuka.');
       }
     } on UnsupportedError {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Google Sign-In belum tersedia '
         'pada platform ini.',
@@ -238,14 +249,16 @@ class _RegisterPageState extends State<RegisterPage> {
     } on AuthException catch (e) {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage('Google Sign-In gagal. ${e.message}');
     } catch (_) {
       AuthSessionListener.cancelGoogleSignIn();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Gagal menghubungkan ke Google. '
         'Periksa koneksi internet.',
@@ -259,238 +272,182 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  void _returnToLogin() {
+    if (_isBusy) {
+      return;
+    }
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return PopScope(
       canPop: !_isBusy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Register')),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 12),
-
-                  Icon(
-                    Icons.school_rounded,
-                    size: 80,
-                    color: theme.colorScheme.primary,
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Text(
-                    'Pojok Kantin',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+        resizeToAvoidBottomInset: false,
+        body: AuthEntryLayout(
+          title: 'Buat akun baru',
+          description: 'Gunakan email UNSIKA untuk identitas kampus, atau email aktif lainnya.',
+          backTooltip: 'Kembali ke login',
+          onBack: _isBusy ? null : _returnToLogin,
+          form: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GoogleSignInButton(
+                  label: 'Daftar dengan Google',
+                  onPressed: _isBusy ? null : _registerWithGoogle,
+                  isLoading: _isGoogleLoading,
+                ),
+                const SizedBox(height: 16),
+                const AuthEmailDivider(label: 'atau daftar dengan email'),
+                const SizedBox(height: 16),
+                // Nama lengkap.
+                TextFormField(
+                  controller: _namaController,
+                  enabled: !_isBusy,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Lengkap',
+                    prefixIcon: const Icon(Icons.person_outline),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama lengkap wajib diisi.';
+                    }
 
-                  const SizedBox(height: 8),
+                    return null;
+                  },
+                ),
 
-                  Text(
-                    '-- UNSIKA --',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                const SizedBox(height: 16),
+
+                // Email.
+                TextFormField(
+                  controller: _emailController,
+                  enabled: !_isBusy,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: const Icon(Icons.email_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
+                  validator: _validateEmail,
+                ),
 
-                  const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                  Text(
-                    'Buat Akun Baru',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                // Password.
+                TextFormField(
+                  controller: _passwordController,
+                  enabled: !_isBusy,
+                  obscureText: _obscurePassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    helperText: 'Minimal 8 karakter',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: _isBusy ? null : () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Password wajib diisi.';
+                    }
 
-                  const SizedBox(height: 8),
+                    if (value.length < 8) {
+                      return 'Minimal 8 karakter.';
+                    }
 
-                  Text(
-                    'Daftar menggunakan email aktif. '
-                    'Gunakan email UNSIKA untuk '
-                    'identitas civitas akademika.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                    return null;
+                  },
+                ),
 
-                  const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                  // Nama lengkap.
-                  TextFormField(
-                    controller: _namaController,
-                    enabled: !_isBusy,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: 'Nama Lengkap',
-                      prefixIcon: const Icon(Icons.person_outline),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                // Konfirmasi password.
+                TextFormField(
+                  controller: _confirmPasswordController,
+                  enabled: !_isBusy,
+                  obscureText: _obscureConfirmPassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Password',
+                    prefixIcon: const Icon(Icons.lock_reset_outlined),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
                       ),
+                      onPressed: _isBusy ? null : () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Nama lengkap wajib diisi.';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Email.
-                  TextFormField(
-                    controller: _emailController,
-                    enabled: !_isBusy,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: const Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    validator: _validateEmail,
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Konfirmasi password wajib diisi.';
+                    }
 
-                  const SizedBox(height: 16),
+                    if (value != _passwordController.text) {
+                      return 'Password tidak sama.';
+                    }
 
-                  // Password.
-                  TextFormField(
-                    controller: _passwordController,
-                    enabled: !_isBusy,
-                    obscureText: _obscurePassword,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      helperText: 'Minimal 8 karakter',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Password wajib diisi.';
-                      }
+                    return null;
+                  },
+                ),
 
-                      if (value.length < 8) {
-                        return 'Minimal 8 karakter.';
-                      }
+                const SizedBox(height: 24),
 
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Konfirmasi password.
-                  TextFormField(
-                    controller: _confirmPasswordController,
-                    enabled: !_isBusy,
-                    obscureText: _obscureConfirmPassword,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: 'Konfirmasi Password',
-                      prefixIcon: const Icon(Icons.lock_reset_outlined),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureConfirmPassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _obscureConfirmPassword = !_obscureConfirmPassword;
-                          });
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Konfirmasi password wajib diisi.';
-                      }
-
-                      if (value != _passwordController.text) {
-                        return 'Password tidak sama.';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  FilledButton(
-                    onPressed: _isBusy ? null : _register,
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Daftar Akun'),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  OutlinedButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            Navigator.pop(context);
-                          },
-                    child: const Text('Kembali ke Login'),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('atau'),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  GoogleSignInButton(
-                    label: 'Daftar dengan Google',
-                    onPressed: _isBusy ? null : _registerWithGoogle,
-                    isLoading: _isGoogleLoading,
-                  ),
-                ],
-              ),
+                FilledButton(
+                  onPressed: _isBusy ? null : _register,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Daftar Akun'),
+                ),
+                const SizedBox(height: 12),
+                AuthSwitchAction(
+                  prompt: 'Sudah punya akun?',
+                  label: 'Masuk',
+                  onPressed: _isBusy ? null : _returnToLogin,
+                ),
+              ],
             ),
           ),
         ),

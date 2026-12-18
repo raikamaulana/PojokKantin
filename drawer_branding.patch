@@ -1,0 +1,79 @@
+diff --git a/lib/shared/app_drawer.dart b/lib/shared/app_drawer.dart
+--- a/lib/shared/app_drawer.dart
++++ b/lib/shared/app_drawer.dart
+@@ -9,6 +9,7 @@
+ import '../core/models/image_config.dart';
+ import '../core/notifiers/profile_notifier.dart';
+ import 'app_network_image.dart';
++import 'pojok_kantin_logo.dart';
+ 
+ class AppDrawer extends StatefulWidget {
+   // Dipertahankan sementara agar pemanggilan
+@@ -366,7 +367,7 @@
+                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+ 
+                 child: const Text(
+-                  'Pojok Kantin v1.0.0',
++                  'Versi 1.0.0',
+                   textAlign: TextAlign.center,
+ 
+                   style: TextStyle(fontSize: 11, color: Color(0xFFAAAAAA)),
+@@ -399,26 +400,9 @@
+             Row(
+               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+               children: [
+-                const Column(
+-                  mainAxisSize: MainAxisSize.min,
+-                  children: [
+-                    Text(
+-                      'Pojok Kantin',
+-                      style: TextStyle(
+-                        color: Colors.white,
+-                        fontSize: 16,
+-                        fontWeight: FontWeight.bold,
+-                      ),
+-                    ),
+-                    Text(
+-                      '— UNSIKA —',
+-                      style: TextStyle(
+-                        color: Colors.white70,
+-                        fontSize: 10,
+-                        letterSpacing: 1.5,
+-                      ),
+-                    ),
+-                  ],
++                const PojokKantinLogo(
++                  size: 84,
++                  onDarkBackground: true,
+                 ),
+ 
+                 IconButton(
+@@ -431,7 +415,7 @@
+               ],
+             ),
+ 
+-            const SizedBox(height: 22),
++            const SizedBox(height: 12),
+ 
+             Row(
+               children: [
+diff --git a/lib/shared/protected_route.dart b/lib/shared/protected_route.dart
+--- a/lib/shared/protected_route.dart
++++ b/lib/shared/protected_route.dart
+@@ -7,6 +7,7 @@
+ import '../core/route_names.dart';
+ import '../core/session_router.dart';
+ import '../core/services/auth_service.dart';
++import 'pojok_kantin_logo.dart';
+ 
+ class ProtectedRoute extends StatefulWidget {
+   final String routeName;
+@@ -192,7 +193,7 @@
+ 
+     return Scaffold(
+       appBar: AppBar(
+-        title: const Text('Pojok Kantin'),
++        title: const PojokKantinLogo(size: 52, onDarkBackground: true),
+         automaticallyImplyLeading: false,
+       ),
+       body: Center(

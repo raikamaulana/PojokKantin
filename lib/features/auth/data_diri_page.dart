@@ -7,6 +7,8 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/profile_service.dart';
 import '../../core/validators/profile_validator.dart';
 import '../../shared/app_text_field.dart';
+import '../../shared/app_header.dart';
+import '../../shared/auth_visuals.dart';
 
 class DataDiriPage extends StatefulWidget {
   const DataDiriPage({super.key});
@@ -64,8 +66,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
   Future<void> _loadProfile() async {
     if (!AuthService.isLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-
+        if (!mounted) {
+          return;
+        }
         Navigator.pushNamedAndRemoveUntil(
           context,
           AppRoutes.login,
@@ -84,8 +87,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
     try {
       final profile = await AuthService.getCurrentProfile();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       // Pengguna yang sudah lengkap tidak perlu
       // mengisi ulang halaman Data Diri.
       final role = profile['role'] as String;
@@ -132,8 +136,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
         }
       });
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _loadError =
             'Gagal memuat data diri. '
@@ -156,8 +161,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
 
   // Menyimpan data diri ke Supabase.
   Future<void> _saveProfile() async {
-    if (_isBusy) return;
-
+    if (_isBusy) {
+      return;
+    }
     if (_invalidNpm) {
       _showMessage(
         'Email mahasiswa tidak memiliki NPM valid. '
@@ -189,8 +195,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
         identitas: _identitas!,
       );
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       // Jangan masuk jika backend menyatakan
       // profil masih belum lengkap.
       if (profile['profile_completed'] != true) {
@@ -202,8 +209,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
 
       _navigateByProfile(profile);
     } on PostgrestException catch (e) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       if (e.code == '23505') {
         _showMessage(
           'Username sudah digunakan. '
@@ -215,8 +223,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
         _showMessage('Gagal menyimpan data diri. ${e.message}');
       }
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage(
         'Gagal menyimpan data diri. '
         'Periksa koneksi internet.',
@@ -233,8 +242,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
   // Logout jika pengguna belum ingin
   // melengkapi data diri.
   Future<void> _logout() async {
-    if (_isBusy) return;
-
+    if (_isBusy) {
+      return;
+    }
     setState(() {
       _isLoggingOut = true;
     });
@@ -242,16 +252,18 @@ class _DataDiriPageState extends State<DataDiriPage> {
     try {
       await AuthService.signOut();
 
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       Navigator.pushNamedAndRemoveUntil(
         context,
         AppRoutes.login,
         (route) => false,
       );
     } catch (_) {
-      if (!mounted) return;
-
+      if (!mounted) {
+        return;
+      }
       _showMessage('Gagal keluar dari akun.');
     } finally {
       if (mounted) {
@@ -280,191 +292,183 @@ class _DataDiriPageState extends State<DataDiriPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return PopScope(
       canPop: false,
       child: Scaffold(
-        appBar: AppBar(
+        resizeToAvoidBottomInset: false,
+        appBar: AppHeader(
           title: const Text('Data Diri'),
           automaticallyImplyLeading: false,
         ),
-
-        body: SafeArea(
+        body: AuthViewport(
+          centerContent: _isLoading || _loadError != null,
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _loadError != null
               ? _buildError()
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Lengkapi Data Diri',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Silakan lengkapi data '
-                          'berikut untuk melanjutkan '
-                          'ke aplikasi.',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Nama lengkap.
-                        AppTextField(
-                          label: 'Nama Lengkap',
-                          controller: _namaController,
-                          enabled: !_isBusy,
-                          prefixIcon: const Icon(Icons.person_outline),
-                          validator: ProfileValidator.validateNama,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Email tidak dapat diubah.
-                        TextFormField(
-                          controller: _emailController,
-                          readOnly: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Email Terverifikasi',
-                            prefixIcon: Icon(Icons.email_outlined),
-                            suffixIcon: Icon(Icons.lock_outline),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Identitas dosen atau staf
-                        // dapat dipilih pengguna.
-                        if (_isPegawaiUnsika)
-                          DropdownButtonFormField<String>(
-                            value: _identitas,
-                            decoration: const InputDecoration(
-                              labelText: 'Identitas',
-                              prefixIcon: Icon(Icons.badge_outlined),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AuthFormIntro(
+                      title: 'Lengkapi data diri',
+                      description: 'Lengkapi profilmu untuk mulai menggunakan Pojok Kantin.',
+                      icon: Icons.badge_outlined,
+                    ),
+                    const SizedBox(height: 16),
+                    AuthFormCard(
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Nama lengkap.
+                            AppTextField(
+                              label: 'Nama Lengkap',
+                              controller: _namaController,
+                              enabled: !_isBusy,
+                              prefixIcon: const Icon(Icons.person_outline),
+                              validator: ProfileValidator.validateNama,
                             ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'dosen',
-                                child: Text('Dosen'),
+
+                            const SizedBox(height: 16),
+
+                            // Email tidak dapat diubah.
+                            TextFormField(
+                              controller: _emailController,
+                              readOnly: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Email Terverifikasi',
+                                prefixIcon: Icon(Icons.email_outlined),
+                                suffixIcon: Icon(Icons.lock_outline),
                               ),
-                              DropdownMenuItem(
-                                value: 'staf',
-                                child: Text('Staf'),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Identitas dosen atau staf
+                            // dapat dipilih pengguna.
+                            if (_isPegawaiUnsika)
+                              DropdownButtonFormField<String>(
+                                value: _identitas,
+                                decoration: const InputDecoration(
+                                  labelText: 'Identitas',
+                                  prefixIcon: Icon(Icons.badge_outlined),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'dosen',
+                                    child: Text('Dosen'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'staf',
+                                    child: Text('Staf'),
+                                  ),
+                                ],
+                                onChanged: _isBusy
+                                    ? null
+                                    : (value) {
+                                        setState(() {
+                                          _identitas = value;
+                                        });
+                                      },
+                                validator: (value) {
+                                  if (value == null) {
+                                    return 'Pilih identitas.';
+                                  }
+
+                                  return null;
+                                },
+                              )
+                            else
+                              InputDecorator(
+                                decoration: const InputDecoration(
+                                  labelText: 'Identitas',
+                                  prefixIcon: Icon(Icons.badge_outlined),
+                                  suffixIcon: Icon(Icons.lock_outline),
+                                ),
+                                child: Text(_identityLabel),
+                              ),
+
+                            // NPM hanya untuk mahasiswa.
+                            if (_isMahasiswa) ...[
+                              const SizedBox(height: 16),
+
+                              TextFormField(
+                                controller: _npmController,
+                                readOnly: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'NPM',
+                                  prefixIcon: Icon(Icons.school_outlined),
+                                  suffixIcon: Icon(Icons.lock_outline),
+                                ),
                               ),
                             ],
-                            onChanged: _isBusy
-                                ? null
-                                : (value) {
-                                    setState(() {
-                                      _identitas = value;
-                                    });
-                                  },
-                            validator: (value) {
-                              if (value == null) {
-                                return 'Pilih identitas.';
-                              }
 
-                              return null;
-                            },
-                          )
-                        else
-                          InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Identitas',
-                              prefixIcon: Icon(Icons.badge_outlined),
-                              suffixIcon: Icon(Icons.lock_outline),
+                            if (_invalidNpm) ...[
+                              const SizedBox(height: 12),
+
+                              Text(
+                                'Email mahasiswa harus '
+                                'memiliki NPM 13 digit. '
+                                'Silakan hubungi admin.',
+                                style: TextStyle(color: theme.colorScheme.error),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+
+                            // Username.
+                            AppTextField(
+                              label: 'Username',
+                              hint: 'contoh: pengguna_01',
+                              controller: _usernameController,
+                              enabled: !_isBusy,
+                              prefixIcon: const Icon(Icons.alternate_email),
+                              validator: ProfileValidator.validateUsername,
                             ),
-                            child: Text(_identityLabel),
-                          ),
 
-                        // NPM hanya untuk mahasiswa.
-                        if (_isMahasiswa) ...[
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                          TextFormField(
-                            controller: _npmController,
-                            readOnly: true,
-                            decoration: const InputDecoration(
-                              labelText: 'NPM',
-                              prefixIcon: Icon(Icons.school_outlined),
-                              suffixIcon: Icon(Icons.lock_outline),
+                            // Nomor HP.
+                            AppTextField(
+                              label: 'Nomor HP',
+                              hint: '08xxxxxxxxxx',
+                              controller: _nomorHpController,
+                              keyboardType: TextInputType.phone,
+                              enabled: !_isBusy,
+                              prefixIcon: const Icon(Icons.phone_outlined),
+                              validator: ProfileValidator.validateNomorHp,
                             ),
-                          ),
-                        ],
 
-                        if (_invalidNpm) ...[
-                          const SizedBox(height: 12),
+                            const SizedBox(height: 32),
 
-                          Text(
-                            'Email mahasiswa harus '
-                            'memiliki NPM 13 digit. '
-                            'Silakan hubungi admin.',
-                            style: TextStyle(color: theme.colorScheme.error),
-                          ),
-                        ],
+                            // Tombol simpan.
+                            FilledButton(
+                              onPressed: _isBusy || _invalidNpm
+                                  ? null
+                                  : _saveProfile,
+                              child: _isSaving
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('Simpan & Masuk'),
+                            ),
 
-                        const SizedBox(height: 16),
+                            const SizedBox(height: 12),
 
-                        // Username.
-                        AppTextField(
-                          label: 'Username',
-                          hint: 'contoh: pengguna_01',
-                          controller: _usernameController,
-                          enabled: !_isBusy,
-                          prefixIcon: const Icon(Icons.alternate_email),
-                          validator: ProfileValidator.validateUsername,
+                            OutlinedButton(
+                              onPressed: _isBusy ? null : _logout,
+                              child: const Text('Keluar dari Akun'),
+                            ),
+                          ],
                         ),
-
-                        const SizedBox(height: 16),
-
-                        // Nomor HP.
-                        AppTextField(
-                          label: 'Nomor HP',
-                          hint: '08xxxxxxxxxx',
-                          controller: _nomorHpController,
-                          keyboardType: TextInputType.phone,
-                          enabled: !_isBusy,
-                          prefixIcon: const Icon(Icons.phone_outlined),
-                          validator: ProfileValidator.validateNomorHp,
-                        ),
-
-                        const SizedBox(height: 32),
-
-                        // Tombol simpan.
-                        FilledButton(
-                          onPressed: _isBusy || _invalidNpm
-                              ? null
-                              : _saveProfile,
-                          child: _isSaving
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Simpan & Masuk'),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        OutlinedButton(
-                          onPressed: _isBusy ? null : _logout,
-                          child: const Text('Keluar dari Akun'),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
         ),
       ),
@@ -473,7 +477,7 @@ class _DataDiriPageState extends State<DataDiriPage> {
 
   // Tampilan ketika profil gagal dimuat.
   Widget _buildError() {
-    return Center(
+    return AuthFormCard(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

@@ -3,6 +3,12 @@ class AppAssets {
 
   static const String _patterns = 'assets/images/patterns';
 
+  // Pojok Kantin branding: light artwork for dark surfaces, and vice versa.
+  static const String pojokKantinLogoLight =
+      'assets/images/logo/pojokkantin-logo-light.png';
+  static const String pojokKantinLogoDark =
+      'assets/images/logo/pojokkantin-logo-dark.png';
+
   static const String _backgrounds = 'assets/images/backgrounds';
 
   // Food doodle patterns.
@@ -23,3 +29,4 @@ class AppAssets {
   static const String abstractOverlayPortrait =
       '$_backgrounds/abstract_overlay_portrait.png';
 }
+

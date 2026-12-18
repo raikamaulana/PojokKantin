@@ -21,6 +21,7 @@ import '../../shared/home_activity_panel.dart';
 import '../../shared/app_drawer.dart';
 import '../../shared/app_empty_state.dart';
 import '../../shared/app_header.dart';
+import '../../shared/pojok_kantin_logo.dart';
 import '../../shared/app_network_image.dart';
 import '../../shared/app_section_header.dart';
 import '../../shared/notification_bell.dart';
@@ -422,28 +423,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       backgroundColor: AppTheme.background,
       appBar: AppHeader(
         actions: [NotificationBell(onReturn: _refreshAll)],
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Pojok Kantin',
-              style: AppTypography.pageTitle.copyWith(
-                color: Colors.white,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              '— UNSIKA —',
-              style: AppTypography.caption.copyWith(
-                color: Colors.white70,
-                fontSize: 10,
-                letterSpacing: 1.5,
-              ),
-            ),
-          ],
-        ),
+        title: const PojokKantinLogo(size: 60),
       ),
       drawer: const AppDrawer(),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
@@ -728,3 +708,4 @@ class _HomeKantinCard extends StatelessWidget {
     ],
   );
 }
+

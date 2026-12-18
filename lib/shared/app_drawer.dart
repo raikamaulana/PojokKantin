@@ -9,6 +9,7 @@ import '../core/services/auth_service.dart';
 import '../core/models/image_config.dart';
 import '../core/notifiers/profile_notifier.dart';
 import 'app_network_image.dart';
+import 'pojok_kantin_logo.dart';
 
 class AppDrawer extends StatefulWidget {
   // Dipertahankan sementara agar pemanggilan
@@ -366,7 +367,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
 
                 child: const Text(
-                  'Pojok Kantin v1.0.0',
+                  'Versi 1.0.0',
                   textAlign: TextAlign.center,
 
                   style: TextStyle(fontSize: 11, color: Color(0xFFAAAAAA)),
@@ -399,27 +400,7 @@ class _AppDrawerState extends State<AppDrawer> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Pojok Kantin',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      '— UNSIKA —',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
+                const PojokKantinLogo(size: 84, onDarkBackground: true),
 
                 IconButton(
                   onPressed: () {
@@ -431,7 +412,7 @@ class _AppDrawerState extends State<AppDrawer> {
               ],
             ),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
 
             Row(
               children: [
