@@ -34,6 +34,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  supabase_flutter: ^2.15.4
+  image_picker: 1.2.1
+  image_cropper: 9.1.0
+  image: ^4.13.1
+  uuid: ^4.7.0
+  http: ^1.7.0
+  url_launcher: ^6.3.2
+  shared_preferences: 2.5.3
 
 dev_dependencies:
   flutter_test:
@@ -45,16 +53,14 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
-flutter:
 
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
+flutter:
   uses-material-design: true
 
   assets:
@@ -62,6 +68,47 @@ flutter:
     - assets/images/kantin/
     - assets/images/menu/
     - assets/images/profile/
+    - assets/images/patterns/
+    - assets/images/backgrounds/
+
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+
+    - family: Kalam
+      fonts:
+        - asset: assets/fonts/Kalam-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Kalam-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Kalam-Bold.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/logo.png"
+  remove_alpha_ios: true
+
 
   # To add assets to your application, add an assets section, like this:
   # assets:

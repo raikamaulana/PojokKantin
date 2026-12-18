@@ -1,81 +1,454 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../core/auth_session_listener.dart';
 import '../../core/route_names.dart';
+import '../../core/services/auth_service.dart';
+import '../../shared/google_sign_in_button.dart';
+import '../../shared/auth_entry_layout.dart';
 
-class RegisterPage extends StatelessWidget {
+class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  State<RegisterPage> createState() => _RegisterPageState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Register')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Spacer(),
+class _RegisterPageState extends State<RegisterPage> {
+  final _formKey = GlobalKey<FormState>();
 
-              Icon(
-                Icons.school_rounded,
-                size: 90,
-                color: theme.colorScheme.primary,
-              ),
+  final _namaController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
-              const SizedBox(height: 24),
+  bool _isLoading = false;
+  bool _isGoogleLoading = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool get _isBusy => _isLoading || _isGoogleLoading;
 
-              Text(
-                'Pojok Kantin',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+  @override
+  void dispose() {
+    _namaController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
 
-              const SizedBox(height: 8),
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
-              Text(
-                '-- UNSIKA --',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+  // Validasi format email.
+  String? _validateEmail(String? value) {
+    final email = value?.trim().toLowerCase() ?? '';
 
-              const SizedBox(height: 30),
+    if (email.isEmpty) {
+      return 'Email wajib diisi.';
+    }
 
-              Text(
-                'Daftar menggunakan akun UNSIKA.\n\n'
-                'Halaman ini hanya simulasi tampilan dan tidak terhubung dengan sistem SSO UNSIKA.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-              const Spacer(),
+    if (!emailPattern.hasMatch(email)) {
+      return 'Format email tidak valid.';
+    }
 
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.account_circle_outlined),
-                  label: const Text('Masuk dengan Akun UNSIKA'),
-                  onPressed: () {
-                    Navigator.pushNamed(context, AppRoutes.registerDataDiri);
-                  },
-                ),
-              ),
+    // Email mahasiswa harus memiliki NPM numerik.
+    if (email.endsWith('@student.unsika.ac.id')) {
+      final npm = email.split('@').first;
 
-              const SizedBox(height: 12),
+      if (!RegExp(r'^[0-9]{13}$').hasMatch(npm)) {
+        return 'Email mahasiswa harus menggunakan NPM 13 digit.';
+      }
+    }
 
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: const Text('Kembali ke Login'),
-                ),
+    return null;
+  }
+
+  // Proses pendaftaran.
+  Future<void> _register() async {
+    if (_isBusy) {
+      return;
+    }
+    AuthSessionListener.cancelGoogleSignIn();
+
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await AuthService.signUp(
+        nama: _namaController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
+      // Jangan melanjutkan jika verifikasi email
+      // ternyata dinonaktifkan pada server.
+      if (response.session != null) {
+        await AuthService.signOut();
+
+        if (!mounted) {
+          return;
+        }
+        _showMessage(
+          'Konfigurasi verifikasi email tidak sesuai. '
+          'Silakan hubungi admin.',
+        );
+
+        return;
+      }
+
+      if (!mounted) {
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            icon: Icon(
+              Icons.mark_email_unread_outlined,
+              size: 48,
+              color: Theme.of(dialogContext).colorScheme.primary,
+            ),
+            title: const Text('Verifikasi Email'),
+            content: Text(
+              'Permintaan pendaftaran telah diproses.\n\n'
+              'Jika pendaftaran dapat dilakukan, '
+              'tautan verifikasi akan dikirim ke:\n\n'
+              '${_emailController.text.trim()}\n\n'
+              'Periksa kotak masuk dan folder spam. '
+              'Setelah email terverifikasi, '
+              'silakan login.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('Kembali ke Login'),
               ),
             ],
+          );
+        },
+      );
+
+      if (!mounted) {
+        return;
+      }
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.login,
+        (route) => false,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) {
+        return;
+      }
+      switch (e.code) {
+        case 'weak_password':
+          _showMessage('Password belum memenuhi persyaratan keamanan.');
+          break;
+
+        case 'user_already_exists':
+        case 'email_exists':
+          _showMessage(
+            'Pendaftaran tidak dapat dilanjutkan. '
+            'Silakan coba login.',
+          );
+          break;
+
+        case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
+          _showMessage(
+            'Terlalu banyak percobaan. '
+            'Silakan coba kembali nanti.',
+          );
+          break;
+
+        case 'email_address_not_authorized':
+          _showMessage(
+            'Alamat email belum diizinkan oleh '
+            'layanan pengiriman email Supabase.',
+          );
+          break;
+
+        case 'signup_disabled':
+          _showMessage('Pendaftaran akun sedang dinonaktifkan.');
+          break;
+
+        default:
+          _showMessage('Pendaftaran gagal. ${e.message}');
+      }
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      _showMessage(
+        'Terjadi kesalahan saat mendaftar. '
+        'Periksa koneksi internet dan coba kembali.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _registerWithGoogle() async {
+    if (_isBusy) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isGoogleLoading = true;
+    });
+
+    // Pada Web, callback diproses saat
+    // aplikasi dimuat kembali.
+    if (!kIsWeb) {
+      AuthSessionListener.beginGoogleSignIn();
+    }
+
+    try {
+      final launched = await AuthService.signInWithGoogle();
+
+      if (!launched) {
+        AuthSessionListener.cancelGoogleSignIn();
+
+        if (!mounted) {
+          return;
+        }
+        _showMessage('Halaman Google Sign-In gagal dibuka.');
+      }
+    } on UnsupportedError {
+      AuthSessionListener.cancelGoogleSignIn();
+
+      if (!mounted) {
+        return;
+      }
+      _showMessage(
+        'Google Sign-In belum tersedia '
+        'pada platform ini.',
+      );
+    } on AuthException catch (e) {
+      AuthSessionListener.cancelGoogleSignIn();
+
+      if (!mounted) {
+        return;
+      }
+      _showMessage('Google Sign-In gagal. ${e.message}');
+    } catch (_) {
+      AuthSessionListener.cancelGoogleSignIn();
+
+      if (!mounted) {
+        return;
+      }
+      _showMessage(
+        'Gagal menghubungkan ke Google. '
+        'Periksa koneksi internet.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
+  void _returnToLogin() {
+    if (_isBusy) {
+      return;
+    }
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isBusy,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: AuthEntryLayout(
+          title: 'Buat akun baru',
+          description: 'Gunakan email UNSIKA untuk identitas kampus, atau email aktif lainnya.',
+          backTooltip: 'Kembali ke login',
+          onBack: _isBusy ? null : _returnToLogin,
+          form: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GoogleSignInButton(
+                  label: 'Daftar dengan Google',
+                  onPressed: _isBusy ? null : _registerWithGoogle,
+                  isLoading: _isGoogleLoading,
+                ),
+                const SizedBox(height: 16),
+                const AuthEmailDivider(label: 'atau daftar dengan email'),
+                const SizedBox(height: 16),
+                // Nama lengkap.
+                TextFormField(
+                  controller: _namaController,
+                  enabled: !_isBusy,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Lengkap',
+                    prefixIcon: const Icon(Icons.person_outline),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama lengkap wajib diisi.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                // Email.
+                TextFormField(
+                  controller: _emailController,
+                  enabled: !_isBusy,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: const Icon(Icons.email_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: _validateEmail,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Password.
+                TextFormField(
+                  controller: _passwordController,
+                  enabled: !_isBusy,
+                  obscureText: _obscurePassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    helperText: 'Minimal 8 karakter',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: _isBusy ? null : () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Password wajib diisi.';
+                    }
+
+                    if (value.length < 8) {
+                      return 'Minimal 8 karakter.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                // Konfirmasi password.
+                TextFormField(
+                  controller: _confirmPasswordController,
+                  enabled: !_isBusy,
+                  obscureText: _obscureConfirmPassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Password',
+                    prefixIcon: const Icon(Icons.lock_reset_outlined),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: _isBusy ? null : () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Konfirmasi password wajib diisi.';
+                    }
+
+                    if (value != _passwordController.text) {
+                      return 'Password tidak sama.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 24),
+
+                FilledButton(
+                  onPressed: _isBusy ? null : _register,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Daftar Akun'),
+                ),
+                const SizedBox(height: 12),
+                AuthSwitchAction(
+                  prompt: 'Sudah punya akun?',
+                  label: 'Masuk',
+                  onPressed: _isBusy ? null : _returnToLogin,
+                ),
+              ],
+            ),
           ),
         ),
       ),

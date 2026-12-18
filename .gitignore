@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Supabase local configuration
+/lib/core/config/supabase_config.dart
+
+# Environment configuration
+.env
+.env.*
+!.env.example

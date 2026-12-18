@@ -4,7 +4,7 @@ import 'keranjang_page.dart';
 import 'checkout_page.dart';
 import 'riwayat_pesanan_page.dart';
 import 'detail_pesanan_page.dart';
-import 'pesanan_masuk_page.dart';
+import 'seller_orders_page.dart';
 import 'detail_pesanan_masuk_page.dart';
 
 class PesananRoutes {
@@ -21,7 +21,7 @@ class PesananRoutes {
     AppRoutes.pesananDetail: (context) => const DetailPesananPage(),
 
     // Halaman penjual
-    AppRoutes.kantinPesanan: (context) => const PesananMasukPage(),
+    AppRoutes.kantinPesanan: (context) => const SellerOrdersPage(),
 
     AppRoutes.kantinPesananDetail: (context) => const DetailPesananMasukPage(),
   };

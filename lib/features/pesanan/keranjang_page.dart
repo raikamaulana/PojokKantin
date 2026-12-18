@@ -1,12 +1,25 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/dummy_data.dart';
-import '../../core/models.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/models/cart_model.dart';
+import '../../core/models/image_config.dart';
+import '../../core/models/menu_model.dart';
 import '../../core/route_names.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/cart_service.dart';
 import '../../core/theme.dart';
 import '../../shared/app_bottom_nav.dart';
+import '../../shared/app_decorated_card.dart';
 import '../../shared/app_drawer.dart';
+import '../../shared/app_empty_state.dart';
+import '../../shared/app_error_state.dart';
+import '../../shared/app_header.dart';
+import '../../shared/app_loading.dart';
+import '../../shared/app_network_image.dart';
+import '../menu/catalog_background.dart';
 
 class KeranjangPage extends StatefulWidget {
   const KeranjangPage({super.key});
@@ -15,439 +28,733 @@ class KeranjangPage extends StatefulWidget {
   State<KeranjangPage> createState() => _KeranjangPageState();
 }
 
-class _KeranjangPageState extends State<KeranjangPage> {
-  late final List<_ItemKeranjang> _items;
+class _KeranjangPageState extends State<KeranjangPage>
+    with WidgetsBindingObserver {
+  final _owner = AuthService.currentUser?.id;
+  final _summaryScroll = ScrollController();
+  CartReview? _review;
+  String? _error;
+  bool _loading = true, _busy = false, _refreshing = false;
+  int _request = 0;
+  Timer? _timer;
+  StreamSubscription<dynamic>? _auth;
+
+  bool get _same => _owner != null && AuthService.currentUser?.id == _owner;
+  bool get _enabled => _same && !_busy && !_refreshing && !_loading;
 
   @override
   void initState() {
     super.initState();
-
-    // Contoh isi keranjang sementara.
-    _items = [
-      _ItemKeranjang(
-        menu: DummyData.cariMenu('M001')!,
-        jumlah: 1,
-      ),
-      _ItemKeranjang(
-        menu: DummyData.cariMenu('M003')!,
-        jumlah: 1,
-      ),
-    ];
+    WidgetsBinding.instance.addObserver(this);
+    CartService.revision.addListener(_onChanged);
+    _auth = AuthService.authStateChanges.listen((_) {
+      if (mounted && !_same) {
+        _request++;
+        setState(() {
+          _review = null;
+          _loading = false;
+          _refreshing = false;
+          _error = 'Sesi pengguna berubah.';
+        });
+      }
+    }, onError: (Object _) {});
+    unawaited(_load());
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          _enabled &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          (state == null || state == AppLifecycleState.resumed)) {
+        unawaited(_load(quiet: true));
+      }
+    });
   }
 
-  int get _total =>
-      _items.fold(0, (total, item) => total + item.subtotal);
+  @override
+  void dispose() {
+    _summaryScroll.dispose();
+    _timer?.cancel();
+    _auth?.cancel();
+    CartService.revision.removeListener(_onChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-  String _rupiah(int nominal) {
-    final angka = nominal.toString();
-    final hasil = StringBuffer();
-
-    for (var i = 0; i < angka.length; i++) {
-      if (i > 0 && (angka.length - i) % 3 == 0) {
-        hasil.write('.');
-      }
-      hasil.write(angka[i]);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _enabled &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(_load(quiet: true));
     }
-
-    return 'Rp $hasil';
   }
 
-  void _ubahJumlah(_ItemKeranjang item, int perubahan) {
-    setState(() {
-      item.jumlah += perubahan;
+  void _onChanged() {
+    if (mounted && _same && !_busy) {
+      unawaited(_load(quiet: true));
+    }
+  }
 
-      if (item.jumlah <= 0) {
-        _items.remove(item);
+  Future<void> _load({bool quiet = false}) async {
+    if (!mounted || !_same) {
+      return;
+    }
+    final request = ++_request;
+    setState(() {
+      _refreshing = true;
+      if (!quiet) {
+        _loading = true;
       }
+      _error = null;
     });
+    try {
+      final data = await CartService.review(_owner!);
+      if (!mounted || !_same || request != _request) {
+        return;
+      }
+      setState(() => _review = data);
+    } on CartException catch (e) {
+      if (mounted && _same && request == _request) {
+        setState(() {
+          _review = null;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted && _same && request == _request) {
+        setState(() {
+          _review = null;
+          _error = 'Gagal memeriksa keranjang. Periksa koneksi internet.';
+        });
+      }
+    } finally {
+      if (mounted && request == _request) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
+    }
   }
 
-  void _hapusItem(_ItemKeranjang item) {
-    setState(() {
-      _items.remove(item);
-    });
+  void _message(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Item dihapus dari keranjang')),
+  Future<void> _mutate(Future<void> Function() action) async {
+    if (!_enabled) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await action();
+    } on CartException catch (e) {
+      if (mounted && _same) {
+        _message(e.message);
+      }
+    } catch (_) {
+      if (mounted && _same) {
+        _message('Perubahan belum terkonfirmasi. Periksa keranjang kembali.');
+      }
+    } finally {
+      if (mounted && _same) {
+        await _load(quiet: true);
+      }
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _clear() async {
+    if (!_enabled) {
+      return;
+    }
+    if (_review?.pendingKantinIds.isNotEmpty == true) {
+      _message('Periksa checkout tertunda sebelum mengosongkan keranjang.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Kosongkan keranjang?'),
+        content: const Text('Semua menu dalam keranjang akan dihapus.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Kosongkan'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && _same && confirmed == true) {
+      await _mutate(() => CartService.clear(_owner!));
+    }
+  }
+
+  bool _pending(String kantinId) =>
+      _review?.pendingKantinIds.contains(kantinId) ?? false;
+
+  Future<void> _openCheckout(String kantinId) async {
+    if (!_enabled ||
+        (!_pending(kantinId) &&
+            _review?.groupFor(kantinId)?.canCheckout != true)) {
+      return;
+    }
+    await Navigator.pushNamed(context, AppRoutes.checkout, arguments: kantinId);
+    if (mounted && _same) {
+      await _load(quiet: true);
+    }
+  }
+
+  Future<void> _openMenu(String id) async {
+    if (!_enabled) {
+      return;
+    }
+    await Navigator.pushNamed(context, AppRoutes.menuDetail, arguments: id);
+    if (mounted && _same) {
+      await _load(quiet: true);
+    }
+  }
+
+  void _home() {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.home,
+      (route) => route.isFirst,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final kantin = _items.isNotEmpty
-        ? DummyData.cariKantin(_items.first.menu.kantinId)
-        : null;
-
+    final data = _review;
+    final hasItems = _same && data != null && data.lines.isNotEmpty;
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      appBar: AppHeader(
+        title: const Text('Keranjang'),
+        actions: [
+          IconButton(
+            tooltip: 'Kosongkan keranjang',
+            onPressed: _enabled && (hasItems || _error != null) ? _clear : null,
+            icon: const Icon(Icons.delete_sweep_outlined),
+          ),
+        ],
+      ),
       drawer: const AppDrawer(),
-
-      // Top Bar
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-        title: const Text(
-          'Keranjang',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-
-      // Bottom Navigation: index 2 = Keranjang
       bottomNavigationBar: const AppBottomNav(currentIndex: 2),
-
-      body: SizedBox.expand(
-        child: Stack(
-          children: [
-            // Background gradasi seperti Home
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFFF5F6),
-                      Color(0xFFF8DBE1),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Konten keranjang
-            _items.isEmpty
-                ? _buildKosong()
-                : Column(
-                    children: [
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.all(16),
-                          children: [
-                            if (kantin != null) ...[
-                              Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: SizedBox(
-                                      width: 64,
-                                      height: 64,
-                                      child: Image.asset(
-                                        kantin.imagePath,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => const Icon(
-                                          Icons.storefront_outlined,
-                                          color: AppTheme.primary,
-                                          size: 30,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          kantin.nama,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppTheme.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          kantin.lokasi,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            color: AppTheme.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-
-                            ..._items.map(_buildItem),
-                          ],
-                        ),
-                      ),
-
-                      // Tetap di bawah daftar item
-                      _buildRingkasan(),
-                    ],
-                  ),
-          ],
-        ),
-      ),
+      body: CatalogBackground(child: _body()),
     );
   }
 
-  Widget _buildItem(_ItemKeranjang item) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _body() {
+    if (!_same) {
+      return const Center(child: Text('Sesi pengguna berubah.'));
+    }
+    if (_loading) {
+      return const AppLoading(message: 'Memuat keranjang...');
+    }
+    if (_error != null) {
+      return AppErrorState(message: _error!, onRetry: () => _load());
+    }
+    final data = _review;
+    if (data == null || data.lines.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _load(quiet: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: Image.asset(
-                  item.menu.imagePath,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.restaurant_outlined,
-                    color: AppTheme.primary,
-                    size: 30,
-                  ),
-                ),
-              ),
+            AppEmptyState(
+              icon: Icons.shopping_cart_outlined,
+              title: 'Keranjang masih kosong',
+              description:
+                  'Pilih makanan atau minuman favoritmu dari kantin kampus.',
+              actionLabel: 'Jelajahi Menu',
+              onAction: _home,
             ),
-            const SizedBox(width: 12),
+          ],
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The summary reserves one row for one kantin, and at most two.
+        final compact = constraints.maxHeight < 360;
+        return Column(
+          children: [
+            if (_refreshing || _busy)
+              const LinearProgressIndicator(minHeight: 2),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.menu.nama,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+              child: RefreshIndicator(
+                onRefresh: () =>
+                    _busy ? Future<void>.value() : _load(quiet: true),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  children: [
+                    const Text(
+                      'Menu Pilihanmu',
+                      style: AppTypography.sectionTitle,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _rupiah(item.menu.harga),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.accent,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${data.cart.itemCount} porsi dari ${data.groups.length} kantin',
+                      style: AppTypography.description,
                     ),
+                    const SizedBox(height: 16),
+                    for (final group in data.groups) ...[
+                      _group(group),
+                      const SizedBox(height: 16),
+                    ],
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _home,
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Tambah Menu Lain'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _summary(
+              data,
+              compact: compact,
+              availableHeight: constraints.maxHeight,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  int _groupTotal(CartGroup group) => _pending(group.kantinId)
+      ? group.lines.fold(
+          0,
+          (sum, line) => sum + line.saved.harga * line.saved.jumlah,
+        )
+      : group.total;
+
+  Widget _group(CartGroup group) {
+    final pending = _pending(group.kantinId);
+    return AppDecoratedCard(
+      showBorder: true,
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppDecoratedCard(
+            variant: AppCardVariant.blush,
+            showPattern: true,
+            overlayOpacity: 0.06,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
+                  child: const Icon(
+                    Icons.storefront_outlined,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _tombolJumlah(
-                        ikon: Icons.remove,
-                        aksi: () => _ubahJumlah(item, -1),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ),
-                        child: Text(
-                          '${item.jumlah}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      _tombolJumlah(
-                        ikon: Icons.add,
-                        aksi: () => _ubahJumlah(item, 1),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: 'Hapus item',
-                        onPressed: () => _hapusItem(item),
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: AppTheme.textSecondary,
-                        ),
+                      Text(group.kantinName, style: AppTypography.cardTitle),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${group.itemCount} porsi • ${group.lines.length} menu',
+                        style: AppTypography.caption,
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _tombolJumlah({
-    required IconData ikon,
-    required VoidCallback aksi,
-  }) {
-    return InkWell(
-      onTap: aksi,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: AppTheme.tint,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          ikon,
-          size: 18,
-          color: AppTheme.primary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRingkasan() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-      decoration: const BoxDecoration(
-        color: AppTheme.surface,
-        border: Border(
-          top: BorderSide(color: AppTheme.divider),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Ringkasan Belanja',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Total harga',
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                  ),
                 ),
-                Text(
-                  _rupiah(_total),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.accent,
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: group.canCheckout && !pending
+                        ? AppTheme.sage
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    pending
+                        ? 'Tertunda'
+                        : group.canCheckout
+                        ? 'Siap'
+                        : (group.isKantinClosed ? 'Tutup' : 'Periksa'),
+                    style: AppTypography.caption.copyWith(
+                      color: group.canCheckout && !pending
+                          ? AppTheme.success
+                          : AppTheme.error,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.accent,
-                  foregroundColor: Colors.white,
+          ),
+          for (final line in group.lines) ...[
+            const SizedBox(height: 10),
+            _line(line),
+          ],
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('Subtotal kantin', style: AppTypography.caption),
                 ),
-                onPressed: _items.isEmpty
-                    ? null
-                    : () {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.checkout,
-                        );
-                      },
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text(
-                  'Checkout',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+                Text(
+                  MenuModel.rupiah(_groupTotal(group)),
+                  style: AppTypography.price.copyWith(color: AppTheme.accent),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summary(
+    CartReview data, {
+    required bool compact,
+    required double availableHeight,
+  }) {
+    final rowHeight = MediaQuery.textScalerOf(context).scale(60) + 12;
+    final visibleRows = data.groups.length == 1 ? 1 : 2;
+    final desiredHeight = rowHeight * visibleRows + (visibleRows - 1) * 5;
+    final listHeight = desiredHeight
+        .clamp(0.0, availableHeight * (compact ? 0.45 : 0.55))
+        .toDouble();
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, compact ? 4 : 10, 16, compact ? 4 : 10),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x14800000),
+            blurRadius: 18,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!compact) ...[
+            Row(
+              children: [
+                const Icon(
+                  Icons.receipt_long_outlined,
+                  color: AppTheme.primary,
+                  size: 19,
+                ),
+                const SizedBox(width: 7),
+                const Expanded(
+                  child: Text(
+                    'Checkout per kantin',
+                    style: AppTypography.cardTitle,
+                  ),
+                ),
+                if (data.groups.length > 2)
+                  const Icon(
+                    Icons.unfold_more_rounded,
+                    color: AppTheme.primary,
+                    size: 19,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
+          SizedBox(
+            height: listHeight,
+            child: Scrollbar(
+              controller: _summaryScroll,
+              thumbVisibility:
+                  desiredHeight > listHeight || data.groups.length > 2,
+              child: ListView.separated(
+                controller: _summaryScroll,
+                primary: false,
+                padding: const EdgeInsets.only(right: 5),
+                itemCount: data.groups.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 5),
+                itemBuilder: (context, index) => SizedBox(
+                  height: rowHeight,
+                  child: _summaryRow(data.groups[index]),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.softBlush,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total Keranjang',
+                        style: AppTypography.cardTitle,
+                      ),
+                      if (!compact)
+                        const Text(
+                          'Estimasi semua kantin',
+                          style: AppTypography.caption,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    MenuModel.rupiah(
+                      data.groups.fold<int>(
+                        0,
+                        (sum, group) => sum + _groupTotal(group),
+                      ),
+                    ),
+                    textAlign: TextAlign.end,
+                    style: AppTypography.price.copyWith(
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(CartGroup group) {
+    final pending = _pending(group.kantinId);
+    final issue = pending
+        ? 'Checkout belum terkonfirmasi'
+        : group.checkoutIssue;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.tint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  group.kantinName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  MenuModel.rupiah(_groupTotal(group)),
+                  style: AppTypography.caption.copyWith(
+                    color: AppTheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (issue != null)
+                  Text(
+                    issue,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: AppTheme.error,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: _enabled && (pending || group.canCheckout)
+                ? () => _openCheckout(group.kantinId)
+                : null,
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: Text(pending ? 'Periksa' : 'Checkout'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(CartLine line) {
+    final saved = line.saved;
+    final pending = _pending(saved.kantinId);
+    final editable = _enabled && !pending;
+    final menu = line.current?.menu;
+    final issue = pending ? null : line.issue;
+    final unitPrice = pending ? saved.harga : line.unitPrice;
+    final subtotal = unitPrice * saved.jumlah;
+    return AppDecoratedCard(
+      showBorder: true,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: menu != null ? () => _openMenu(saved.menuId) : null,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AppNetworkImage(
+                    path: menu?.imageUrl ?? saved.imageUrl,
+                    type: AppImageType.menu,
+                    width: 76,
+                    height: 76,
                   ),
                 ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      menu?.nama ?? saved.nama,
+                      style: AppTypography.cardTitle,
+                    ),
+                    const SizedBox(height: 4),
+                    if (!pending && line.priceChanged)
+                      Text(
+                        MenuModel.rupiah(saved.harga),
+                        style: AppTypography.caption.copyWith(
+                          decoration: TextDecoration.lineThrough,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    Text(
+                      MenuModel.rupiah(unitPrice),
+                      style: AppTypography.price.copyWith(
+                        color: AppTheme.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Subtotal: ${MenuModel.rupiah(subtotal)}',
+                      style: AppTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Hapus menu',
+                onPressed: editable
+                    ? () => _mutate(
+                        () => CartService.remove(_owner!, saved.menuId),
+                      )
+                    : null,
+                icon: const Icon(Icons.delete_outline_rounded),
+                color: AppTheme.error,
+              ),
+            ],
+          ),
+          if (issue != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppTheme.softBlush,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                issue,
+                style: AppTypography.caption.copyWith(color: AppTheme.error),
+              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKosong() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                color: AppTheme.tint,
-                borderRadius: BorderRadius.circular(52),
-              ),
-              child: const Icon(
-                Icons.shopping_cart_outlined,
-                size: 48,
+          if (!pending && line.priceChanged && line.available)
+            TextButton(
+              onPressed: editable
+                  ? () => _mutate(
+                      () => CartService.acceptPrice(
+                        _owner!,
+                        saved.menuId,
+                        line.unitPrice,
+                      ),
+                    )
+                  : null,
+              child: const Text('Gunakan harga terbaru'),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Kurangi jumlah',
+                onPressed: editable && saved.jumlah > 1
+                    ? () => _mutate(
+                        () => CartService.changeQuantity(
+                          _owner!,
+                          saved.menuId,
+                          -1,
+                        ),
+                      )
+                    : null,
+                icon: const Icon(Icons.remove_circle_outline),
                 color: AppTheme.primary,
               ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Keranjang masih kosong',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
+              Text('${saved.jumlah}', style: AppTypography.cardTitle),
+              IconButton(
+                tooltip: 'Tambah jumlah',
+                onPressed:
+                    editable &&
+                        line.available &&
+                        !line.priceChanged &&
+                        saved.jumlah < CartEntry.maxQuantity
+                    ? () => _mutate(
+                        () => CartService.changeQuantity(
+                          _owner!,
+                          saved.menuId,
+                          1,
+                        ),
+                      )
+                    : null,
+                icon: const Icon(Icons.add_circle_outline),
+                color: AppTheme.primary,
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Yuk, pilih makanan dan minuman favoritmu!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: () {
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  AppRoutes.home,
-                  (route) => route.isFirst,
-                );
-              },
-              child: const Text('Kembali'),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
-}
-
-class _ItemKeranjang {
-  final MenuKantin menu;
-  int jumlah;
-
-  _ItemKeranjang({
-    required this.menu,
-    required this.jumlah,
-  });
-
-  int get subtotal => menu.harga * jumlah;
 }

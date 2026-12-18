@@ -1,13 +1,35 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/dummy_data.dart';
-import '../../core/models.dart';
+import '../../core/app_gradients.dart';
+import '../../core/app_typography.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/models/kantin_model.dart';
+import '../../core/models/catalog_menu.dart';
+import '../../core/models/image_config.dart';
+import '../../core/models/user_profile.dart';
+import '../../core/notifiers/profile_notifier.dart';
 import '../../core/route_names.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/profile_service.dart';
 import '../../core/theme.dart';
-import '../../core/utils.dart';
+import '../../shared/app_background.dart';
 import '../../shared/app_bottom_nav.dart';
+import '../../shared/app_decorated_card.dart';
+import '../../shared/home_activity_panel.dart';
 import '../../shared/app_drawer.dart';
+import '../../shared/app_empty_state.dart';
+import '../../shared/app_header.dart';
+import '../../shared/pojok_kantin_logo.dart';
+import '../../shared/app_network_image.dart';
+import '../../shared/app_section_header.dart';
+import '../../shared/notification_bell.dart';
+import '../../shared/app_error_state.dart';
+import '../../shared/app_loading.dart';
+import '../../core/services/kantin_service.dart';
+import '../../core/services/menu_catalog_service.dart';
+import 'catalog_menu_grid.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -16,586 +38,650 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
+  UserProfile? _profile;
+  bool _isLoadingProfile = true;
+  String? _profileError;
+  int _profileRequestId = 0;
+  List<KantinModel> _kantins = [];
+  List<CatalogMenu> _menus = [];
+  String? _menuError;
+  String? _catalogOwner;
+  String? _catalogError;
+  bool _catalogLoading = true;
+  int _catalogRequest = 0;
+  Timer? _timer;
+  StreamSubscription<dynamic>? _auth;
 
-  String _selectedCategory = 'Semua';
+  Future<void> _loadKantins() async {
+    if (!mounted) {
+      return;
+    }
+    final owner = AuthService.currentUser?.id;
+    final request = ++_catalogRequest;
+    setState(() {
+      _catalogLoading = true;
+      _catalogError = null;
+      _menuError = null;
+      if (_catalogOwner != owner) {
+        _kantins = [];
+        _menus = [];
+      }
+      _catalogOwner = owner;
+    });
+    try {
+      final rows = await KantinService.getApprovedKantins();
+      if (!mounted ||
+          request != _catalogRequest ||
+          AuthService.currentUser?.id != owner) {
+        return;
+      }
+      final approvedIds = rows.map((k) => k.id).toSet();
+      setState(() {
+        _kantins = rows;
+        _menus = _menus
+            .where((m) => approvedIds.contains(m.kantin.id))
+            .toList();
+      });
+      try {
+        final menus = await MenuCatalogService.getMenus(rows);
+        if (!mounted ||
+            request != _catalogRequest ||
+            AuthService.currentUser?.id != owner) {
+          return;
+        }
+        setState(() => _menus = menus);
+      } catch (_) {
+        if (mounted &&
+            request == _catalogRequest &&
+            AuthService.currentUser?.id == owner) {
+          setState(() {
+            _menus = [];
+            _menuError = 'Gagal memuat menu. Periksa koneksi internet.';
+          });
+        }
+      }
+    } catch (_) {
+      if (mounted && request == _catalogRequest) {
+        setState(() {
+          _kantins = [];
+          _menus = [];
+          _catalogError = 'Gagal memuat kantin. Periksa koneksi internet.';
+        });
+      }
+    } finally {
+      if (mounted && request == _catalogRequest) {
+        setState(() => _catalogLoading = false);
+      }
+    }
+  }
 
-  final List<String> _categories = [
-    'Semua',
-    'Makanan',
-    'Minuman',
-    'Snack',
-    'Kantin',
-  ];
+  Future<void> _refreshAll() async {
+    await Future.wait([_loadProfile(), _loadKantins()]);
+  }
+
+  Future<void> _openCatalog([String? id]) async {
+    await Navigator.pushNamed(context, AppRoutes.kantinMenuList, arguments: id);
+    if (mounted) {
+      await _loadKantins();
+    }
+  }
+
+  Future<void> _openMenu(String menuId) async {
+    await Navigator.pushNamed(context, AppRoutes.menuDetail, arguments: menuId);
+    if (mounted) {
+      await _loadKantins();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ProfileNotifier.revision.addListener(_onProfileChanged);
+    _refreshAll();
+    _auth = AuthService.authStateChanges.listen((_) {
+      if (mounted && AuthService.currentUser?.id != _catalogOwner) {
+        _refreshAll();
+      }
+    }, onError: (Object _) {});
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          !_catalogLoading &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          (state == null || state == AppLifecycleState.resumed)) {
+        _loadKantins();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _refreshAll();
+    }
+  }
+
+  void _onProfileChanged() {
+    if (mounted) {
+      _loadProfile();
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ProfileNotifier.revision.removeListener(_onProfileChanged);
+    _timer?.cancel();
+    _auth?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final requestId = ++_profileRequestId;
+    final userId = AuthService.currentUser?.id;
+    setState(() {
+      _isLoadingProfile = true;
+      _profileError = null;
+      if (_profile?.id != userId) {
+        _profile = null;
+      }
+    });
+    try {
+      final profile = await ProfileService.getMyProfile();
+      if (!mounted || requestId != _profileRequestId) {
+        return;
+      }
+      if (userId == null ||
+          AuthService.currentUser?.id != userId ||
+          profile.id != userId) {
+        throw StateError('Session pengguna telah berubah.');
+      }
+      final roleChanged = _profile != null && _profile!.role != profile.role;
+      setState(() => _profile = profile);
+      if (roleChanged) {
+        ProfileNotifier.notifyChanged();
+      }
+    } catch (_) {
+      if (!mounted || requestId != _profileRequestId) {
+        return;
+      }
+      setState(() {
+        if (AuthService.currentUser?.id != userId) {
+          _profile = null;
+        }
+        _profileError = 'Profil gagal dimuat.';
+      });
+    } finally {
+      if (mounted && requestId == _profileRequestId) {
+        setState(() => _isLoadingProfile = false);
+      }
+    }
+  }
+
+  Widget _buildGreeting() {
+    final profile = _profile?.id == AuthService.currentUser?.id
+        ? _profile
+        : null;
+    final name = profile?.displayName;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Selamat datang kembali!',
+                style: AppTypography.caption.copyWith(
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                name == null ? 'Halo! 👋' : 'Halo, $name! 👋',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.pageTitle.copyWith(
+                  color: AppTheme.textPrimary,
+                  fontSize: 22,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Mau makan apa hari ini?',
+                style: AppTypography.description.copyWith(
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              if (_profileError != null)
+                TextButton.icon(
+                  onPressed: _isLoadingProfile ? null : _loadProfile,
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Muat ulang profil'),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () async {
+              await Navigator.pushNamed(context, AppRoutes.profil);
+              if (mounted) {
+                await _loadProfile();
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: ClipOval(
+                child: AppNetworkImage(
+                  path: profile?.imageUrl,
+                  type: AppImageType.profile,
+                  width: 52,
+                  height: 52,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWelcomeBanner() {
+    return AppDecoratedCard(
+      variant: AppCardVariant.maroon,
+      radius: AppSpacing.heroRadius,
+      showAbstract: true,
+      showShadow: true,
+      overlayColor: Colors.white,
+      overlayOpacity: 0.30,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Sudah makan belum?',
+            style: AppTypography.handwritten.copyWith(
+              color: const Color(0xFFFFD8CD),
+              fontSize: 19,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Makan enak,\nkuliah semangat!',
+            style: AppTypography.hero.copyWith(
+              color: Colors.white,
+              fontSize: 26,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(
+                Icons.location_on_outlined,
+                color: Colors.white70,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Jelajahi kantin belakang kampus UNSIKA.',
+                  style: AppTypography.description.copyWith(
+                    color: Colors.white70,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(
+                Icons.ramen_dining_rounded,
+                size: 40,
+                color: Colors.white.withValues(alpha: 0.65),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return TextField(
+      controller: _searchController,
+      onChanged: (_) => setState(() {}),
+      style: AppTypography.body,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Cari menu atau kantin...',
+        hintStyle: AppTypography.description.copyWith(
+          color: AppTheme.textSecondary,
+        ),
+        prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primary),
+        suffixIcon: _searchController.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {});
+                },
+                icon: const Icon(Icons.close_rounded),
+              ),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+          borderSide: const BorderSide(color: AppTheme.divider),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
+          borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final query = _searchController.text.toLowerCase().trim();
-
-    final filteredMenu = DummyData.menu.where((menu) {
-      final matchesCategory =
-          _selectedCategory == 'Semua' ||
-          _selectedCategory == 'Kantin' ||
-          menu.kategori.toLowerCase() ==
-              _selectedCategory.toLowerCase();
-
-      final kantin = DummyData.cariKantin(menu.kantinId);
-
-      final matchesSearch =
-          menu.nama.toLowerCase().contains(query) ||
-          menu.deskripsi.toLowerCase().contains(query) ||
-          (kantin?.nama.toLowerCase().contains(query) ?? false);
-
-      return matchesCategory && matchesSearch;
-    }).toList();
-
-    final filteredKantin = DummyData.kantin.where((kantin) {
-      return kantin.nama.toLowerCase().contains(query) ||
-          kantin.lokasi.toLowerCase().contains(query);
-    }).toList();
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final filteredKantin =
+        (_catalogOwner == AuthService.currentUser?.id
+                ? _kantins
+                : <KantinModel>[])
+            .where((kantin) {
+              return '${kantin.nama} ${kantin.lokasi} ${kantin.deskripsi}'
+                  .toLowerCase()
+                  .contains(query);
+            })
+            .toList()
+          ..sort((a, b) {
+            final status = (b.isOperationallyOpen ? 1 : 0).compareTo(
+              a.isOperationallyOpen ? 1 : 0,
+            );
+            if (status != 0) {
+              return status;
+            }
+            final name = a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
+            return name == 0 ? a.id.compareTo(b.id) : name;
+          });
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 68,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
-          ),
-        ),
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Pojok Kantin',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              '— UNSIKA —',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-                letterSpacing: 1.5,
-              ),
-            ),
-          ],
-        ),
+      appBar: AppHeader(
+        actions: [NotificationBell(onReturn: _refreshAll)],
+        title: const PojokKantinLogo(size: 60),
       ),
       drawer: const AppDrawer(),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
-      body: SizedBox.expand(
-        child: Stack(
-          children: [
-            // Background gradasi fixed mengikuti ukuran layar
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFFF5F6),
-                      Color(0xFFF8DBE1),
-                    ],
-                  ),
-                ),
+      // Konten tetap menyusut saat keyboard muncul, tetapi ukuran
+      // background tidak bergantung pada tinggi body Scaffold.
+      body: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height,
+            child: const IgnorePointer(
+              child: AppBackground(
+                variant: AppBackgroundVariant.abstractOverlay,
+                overlayColor: AppTheme.primary,
+                overlayOpacity: 0.10,
+                child: SizedBox.shrink(),
               ),
             ),
-
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Halo, ${DummyData.currentUser.nama} 👋',
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Mau pesan makan apa hari ini di kantin belakang?',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-
-                  // Pencarian
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Cari makanan, minuman, atau kantin...',
-                      hintStyle: const TextStyle(fontSize: 12),
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                        horizontal: 14,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Filter kategori
-                  SizedBox(
-                    height: 42,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final category = _categories[index];
-                        final selected = category == _selectedCategory;
-
-                        return ChoiceChip(
-                          label: Text(category),
-                          selected: selected,
-                          showCheckmark: false,
-                          onSelected: (_) {
-                            setState(() {
-                              _selectedCategory = category;
-                            });
-                          },
-                          selectedColor: AppTheme.tint,
-                          backgroundColor: Colors.white,
-                          labelStyle: TextStyle(
-                            color: selected
-                                ? AppTheme.primary
-                                : AppTheme.textSecondary,
-                            fontWeight: selected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                          side: BorderSide(
-                            color: selected
-                                ? AppTheme.accent
-                                : AppTheme.divider,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 26),
-
-                  // Daftar kantin
-                  if (_selectedCategory == 'Semua' ||
-                      _selectedCategory == 'Kantin') ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Kantin Kampus',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                Expanded(
+                  child: SafeArea(
+                    child: RefreshIndicator(
+                      onRefresh: _refreshAll,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildGreeting(),
+                                const SizedBox(height: 20),
+                                _buildSearchBar(),
+                                const SizedBox(height: 20),
+                                _buildWelcomeBanner(),
+                                const SizedBox(height: AppSpacing.sectionGap),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Kantin Kampus',
+                                        style: AppTypography.sectionTitle,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => _openCatalog(),
+                                      child: const Text('Lihat Semua'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Jelajahi kantin terdaftar di sekitar kampus.',
+                                ),
+                                const SizedBox(height: 12),
+                                if (_catalogLoading &&
+                                    filteredKantin.isEmpty &&
+                                    _catalogError == null)
+                                  const Padding(
+                                    padding: EdgeInsets.all(20),
+                                    child: AppLoading(
+                                      message: 'Memuat kantin...',
+                                    ),
+                                  )
+                                else if (_catalogError != null)
+                                  AppErrorState(
+                                    message: _catalogError!,
+                                    onRetry: _loadKantins,
+                                  )
+                                else if (filteredKantin.isEmpty)
+                                  AppEmptyState(
+                                    icon: Icons.storefront_outlined,
+                                    title: query.isEmpty
+                                        ? 'Belum Ada Kantin'
+                                        : 'Kantin Tidak Ditemukan',
+                                    description: query.isEmpty
+                                        ? 'Kantin yang terdaftar akan tampil di sini.'
+                                        : 'Coba gunakan kata kunci lain.',
+                                  )
+                                else
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (
+                                          var index = 0;
+                                          index < filteredKantin.length;
+                                          index++
+                                        ) ...[
+                                          if (index > 0)
+                                            const SizedBox(width: 12),
+                                          _HomeKantinCard(
+                                            kantin: filteredKantin[index],
+                                            onTap: () => _openCatalog(
+                                              filteredKantin[index].id,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                const SizedBox(height: AppSpacing.sectionGap),
+                                const AppSectionHeader(
+                                  title: 'Pilihan Menu',
+                                  subtitle:
+                                      'Temukan makanan dan minuman favoritmu.',
+                                ),
+                                const SizedBox(height: 12),
+                                if (_catalogLoading && _menus.isEmpty)
+                                  const AppLoading(message: 'Memuat menu...')
+                                else if (_catalogError != null ||
+                                    _menuError != null)
+                                  AppErrorState(
+                                    message:
+                                        _menuError ??
+                                        'Gagal memuat katalog menu.',
+                                    onRetry: _loadKantins,
+                                  )
+                                else
+                                  CatalogMenuGrid(
+                                    key: ValueKey(_catalogOwner),
+                                    menus:
+                                        _catalogOwner ==
+                                            AuthService.currentUser?.id
+                                        ? _menus
+                                        : const <CatalogMenu>[],
+                                    query: query,
+                                    onTap: _openMenu,
+                                  ),
+                                const SizedBox(height: 20),
+                              ],
+                            ),
                           ),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(
-                              context,
-                              AppRoutes.kantinMenuList,
-                            );
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.primary,
-                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                      ),
+                    ),
+                  ),
+                ),
+                // Keep the activity outside the scrollable catalogue, so the
+                // banner and last menu card never overlap.
+                if (!keyboardVisible && constraints.maxHeight >= 100)
+                  HomeActivityPanel(availableHeight: constraints.maxHeight),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Kartu kantin khusus Beranda.
+class _HomeKantinCard extends StatelessWidget {
+  final KantinModel kantin;
+  final VoidCallback onTap;
+
+  const _HomeKantinCard({required this.kantin, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = kantin.isOperationallyOpen;
+    final statusColor = isOpen ? AppTheme.success : AppTheme.error;
+
+    return SizedBox(
+      width: 200,
+      child: Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          side: const BorderSide(color: AppTheme.divider),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppNetworkImage(
+                      path: kantin.imageUrl,
+                      type: AppImageType.kantin,
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      left: 8,
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                          child: const Row(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'Lihat Semua',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                              Icon(Icons.circle, size: 7, color: statusColor),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  isOpen ? 'Buka' : 'Tutup',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    color: statusColor,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(width: 5),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 12,
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    if (filteredKantin.isEmpty)
-                      const Text('Kantin tidak ditemukan.')
-                    else
-                      SizedBox(
-                        height: 210,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: filteredKantin.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: 12),
-                          itemBuilder: (context, index) {
-                            final kantin = filteredKantin[index];
-
-                            return _HomeKantinCard(
-                              kantin: kantin,
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  AppRoutes.kantinMenuList,
-                                  arguments: kantin.id,
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    const SizedBox(height: 26),
                   ],
-
-                  // Daftar menu populer
-                  if (_selectedCategory != 'Kantin') ...[
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Menu Populer Mahasiswa',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Paling sering dipesan',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (filteredMenu.isEmpty)
-                      const Text('Menu tidak ditemukan.')
-                    else
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: filteredMenu.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final menu = filteredMenu[index];
-
-                          return _HomeMenuCard(
-                            menu: menu,
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                AppRoutes.menuDetail,
-                                arguments: menu,
-                              );
-                            },
-                            onAdd: () {
-                              Navigator.pushNamed(
-                                context,
-                                AppRoutes.menuDetail,
-                                arguments: menu,
-                              );
-                            },
-                          );
-                        },
-                      ),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
-      )
-      
-      
-    );
-  }
-}
-
-// Kartu kantin khusus tampilan Beranda
-
-class _HomeKantinCard extends StatelessWidget {
-  final Kantin kantin;
-  final VoidCallback onTap;
-
-  const _HomeKantinCard({
-    required this.kantin,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Status operasional dummy untuk kebutuhan demo.
-    // Tidak mengikuti jam perangkat.
-    final bool isOpen = kantin.id != 'K003';
-
-    return SizedBox(
-      width: 225,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        margin: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: 105,
-                width: double.infinity,
-                child: kantin.imagePath.isNotEmpty
-                    ? Image.asset(
-                        kantin.imagePath,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.storefront_outlined),
-                        ),
-                      )
-                    : const Center(
-                        child: Icon(Icons.storefront_outlined),
-                      ),
-              ),
-
               Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            kantin.nama,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppTheme.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isOpen
-                                ? const Color(0xFFE2F4E7)
-                                : const Color(0xFFFCE5E5),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            isOpen ? 'Buka' : 'Tutup',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: isOpen
-                                  ? const Color(0xFF258345)
-                                  : AppTheme.accent,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            kantin.lokasi,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time_outlined,
-                          size: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Buka ${kantin.jamBuka} - ${kantin.jamTutup}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
-// Kartu menu khusus tampilan Beranda
-class _HomeMenuCard extends StatelessWidget {
-  final MenuKantin menu;
-  final VoidCallback onTap;
-  final VoidCallback onAdd;
-
-  const _HomeMenuCard({
-    required this.menu,
-    required this.onTap,
-    required this.onAdd,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final kantin = DummyData.cariKantin(menu.kantinId);
-
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: 94,
-                  height: 105,
-                  child: menu.imagePath.isNotEmpty
-                      ? Image.asset(
-                          menu.imagePath,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.restaurant_outlined),
-                        )
-                      : const Icon(Icons.restaurant_outlined),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      menu.nama,
+                      kantin.nama,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                      style: AppTypography.cardTitle.copyWith(
+                        color: AppTheme.primary,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      kantin?.nama ?? 'Kantin Kampus',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      menu.deskripsi,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            formatRupiah(menu.harga),
-                            style: const TextStyle(
-                              color: AppTheme.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        if (menu.tersedia)
-                          SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: IconButton.filled(
-                              onPressed: onAdd,
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.add, size: 18),
-                            ),
-                          )
-                        else
-                          const Text(
-                            'Habis',
-                            style: TextStyle(
-                              color: AppTheme.accent,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
+                    const SizedBox(height: 8),
+                    _detailRow(Icons.location_on_outlined, kantin.lokasi),
+                    const SizedBox(height: 4),
+                    _detailRow(
+                      Icons.access_time_outlined,
+                      '${kantin.jamOperasional} WIB',
                     ),
                   ],
                 ),
@@ -606,4 +692,20 @@ class _HomeMenuCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _detailRow(IconData icon, String value) => Row(
+    children: [
+      Icon(icon, size: 15, color: AppTheme.textSecondary),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.caption.copyWith(color: AppTheme.textSecondary),
+        ),
+      ),
+    ],
+  );
 }
+
